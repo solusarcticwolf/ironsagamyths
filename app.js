@@ -43,7 +43,7 @@
   SPANS.forEach(function (sp, i) { BOUNDS.push(i === SPANS.length - 1 ? 1 : BOUNDS[i] + sp / SPAN_SUM); });
   var NCH = SPANS.length;                // 10
   var WIPE = 0.03 / SPAN_SUM;            // progress span of each scene wipe (same ~650px as before)
-  var FRAMES = 240;                     // chapter sequences: 240 frames each (assets/seq240), blended fractionally
+  var FRAMES = 121;                     // chapter sequences: 121 shipped frames (every 2nd of the 240 in assets/seq240, plus the last frame), blended fractionally
   var GATE_FRAMES = 60;                 // the old gate sequence (assets/seq/realm-gate): fallback keyframes only
   var OLD_LAST = 59;                    // old 60-frame index units (HEAD_KF table, gate push-in)
 
@@ -184,7 +184,11 @@
     if (ch.seq) { var n = ch.seq === 'realm-gate' ? GATE_FRAMES : FRAMES; SEQS[ch.seq] = { n: n, imgs: new Array(n), ok: new Array(n), req: new Array(n), bm: new Array(n) }; }
   });
   var pad3 = function (n) { return ('00' + n).slice(-3); };
-  var framePath = function (name, i) { return (name === 'realm-gate' ? 'assets/seq/' : 'assets/seq240/') + name + '/frame_' + pad3(i + 1) + '.webp'; };
+  // shipped set keeps original numbering: index 0..119 -> frame_001, frame_003 … frame_239; index 120 -> frame_240 (true last frame)
+  var framePath = function (name, i) {
+    if (name === 'realm-gate') return 'assets/seq/' + name + '/frame_' + pad3(i + 1) + '.webp';
+    return 'assets/seq240/' + name + '/frame_' + pad3(i >= FRAMES - 1 ? 240 : 2 * i + 1) + '.webp';
+  };
 
   var queue = [];
   var inflight = 0;
