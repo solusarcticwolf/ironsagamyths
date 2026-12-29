@@ -452,18 +452,25 @@
   function bootTick() {
     bootDone++;
     var p = Math.min(1, bootDone / bootTotal);
-    loaderBar.style.transform = 'scaleX(' + p + ')';
-    loaderPct.textContent = Math.round(p * 100) + '%';
+    // while the full-preload loading screen runs, it owns the bar and the percentage
+    if (!(window.ISM_PRELOAD && window.ISM_PRELOAD.active)) {
+      loaderBar.style.transform = 'scaleX(' + p + ')';
+      loaderPct.textContent = Math.round(p * 100) + '%';
+    }
     if (bootDone >= bootTotal) finishBoot();
   }
   function finishBoot() {
     if (booted) return;
     booted = true;
     needsRender = true;
-    setTimeout(function () {
-      loaderEl.classList.add('is-done');
-      body.classList.add('is-ready');
-    }, 250);
+    var reveal = function () {
+      setTimeout(function () {
+        loaderEl.classList.add('is-done');
+        body.classList.add('is-ready');
+      }, 250);
+    };
+    // hold the loading screen until every asset has been downloaded (or the visitor skips)
+    if (window.ISM_PRELOAD && window.ISM_PRELOAD.active) window.ISM_PRELOAD.hold(reveal); else reveal();
     // progressive: the gate's ambience first, then the Greek journey's first chapter
     enqueueChapter(1, 0);
     enqueueFirst(2);
@@ -598,7 +605,8 @@
     else if (!want && !v.paused) v.pause();
     if (want && v.playbackRate !== 1) v.playbackRate = 1;
   }
-  gvInit();
+  // let the loading screen fetch the gate loop first; afterwards it plays straight from the cache
+  if (window.ISM_PRELOAD && window.ISM_PRELOAD.active) window.ISM_PRELOAD.hold(gvInit); else gvInit();
   // image fraction (u,v) in the original still → device px on the current gate frame
   function gatePt(xf, u, v) {
     var uu = 0.5 + (u - 0.5) * xf.zf, vv = 0.45 + (v - 0.45) * xf.zf;
@@ -3069,6 +3077,18 @@
    * ------------------------------------------------------------------ */
   (function () {
     if (!window.fetch || !/^https?:$/.test(window.location.protocol)) return;
+    // The full-preload loading screen already downloads everything. Only fall back to this
+    // background warm-up if the visitor skipped the wait, files failed, or caching was unavailable.
+    if (window.ISM_PRELOAD && window.ISM_PRELOAD.active) {
+      window.ISM_PRELOAD.hold(function () {
+        if (!window.ISM_PRELOAD.complete()) startBackgroundPreload();
+      });
+      return;
+    }
+    startBackgroundPreload();
+  })();
+
+  function startBackgroundPreload() {
 
     var groups = [], warmed = {}, retries = [], bgActive = 0;
     var started = false, timer = 0, lastInput = -1000;
@@ -3317,7 +3337,7 @@
     }, { passive: true });
 
     schedule(300);
-  })();
+  }
 
   // QA hook (read-only helpers for automated checks)
   window.__trials = {
