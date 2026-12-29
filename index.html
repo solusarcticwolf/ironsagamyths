@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Iron Saga Myths — Trials of Olympus</title>
+  <meta name="description" content="Iron Saga Myths — short, dark mythology films. Choose your realm, face the gods of Olympus and the Underworld, and follow the threads that bind them.">
+  <meta name="theme-color" content="#050507">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="gate-locked">
+
+  <!-- ============ LOADER ============ -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader__inner">
+      <div class="loader__sigil"><span></span></div>
+      <p class="loader__brand">Iron Saga Myths</p>
+      <p class="loader__line">Opening the hall of realms<span class="loader__pct" id="loaderPct">0%</span></p>
+      <div class="loader__bar"><i id="loaderBar"></i></div>
+    </div>
+  </div>
+
+  <!-- ============ PINNED STAGE ============ -->
+  <main class="stage" id="stage">
+    <h1 class="sr-only">Iron Saga Myths — choose a realm, then face the trials of Olympus and the Underworld</h1>
+
+    <canvas class="scene" id="scene" aria-hidden="true"></canvas>
+    <div class="grade" id="grade" aria-hidden="true"></div>
+    <div class="tide" id="tide" aria-hidden="true"><i></i></div>
+    <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+    <div class="fog" id="fog" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="scrim" id="scrim" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="petrify" id="petrify" aria-hidden="true"><i class="petrify__stone"></i><i class="petrify__cracks"></i></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <!-- ===== CH 0 — THE REALM GATE ===== -->
+    <section class="ch ch-0 gate" data-ch="0" data-key="gate" aria-label="The Realm Gate — choose a realm">
+      <div class="portals" id="portals" role="group" aria-label="Choose a realm">
+        <button class="portal" type="button" data-realm="greek" style="--realm:#f0cf8a" aria-describedby="gateHint">
+          <span class="portal__glow" aria-hidden="true"></span>
+          <span class="portal__label"><small>Realm I</small><b>Greek</b><em>Olympus &amp; the Underworld</em></span>
+        </button>
+        <button class="portal" type="button" data-realm="norse" style="--realm:#5fe0a8">
+          <span class="portal__glow" aria-hidden="true"></span>
+          <span class="portal__label"><small>Realm II</small><b>Norse</b><em>Being forged</em></span>
+        </button>
+        <button class="portal" type="button" data-realm="egyptian" style="--realm:#f2a94a">
+          <span class="portal__glow" aria-hidden="true"></span>
+          <span class="portal__label"><small>Realm III</small><b>Egyptian</b><em>Being forged</em></span>
+        </button>
+        <button class="portal" type="button" data-realm="japanese" style="--realm:#ff5a4a">
+          <span class="portal__glow" aria-hidden="true"></span>
+          <span class="portal__label"><small>Realm IV</small><b>Japanese</b><em>Being forged</em></span>
+        </button>
+      </div>
+      <div class="gate__copy">
+        <p class="kicker kicker--center"><span>The Hall of Realms</span> Four gates · one saga</p>
+        <div class="wordmark" id="wordmark" aria-label="Iron Saga Myths"></div>
+        <p class="gate__hint" id="gateHint"><span>Choose a gate to begin</span></p>
+      </div>
+    </section>
+
+    <!-- ===== CH 1 — ZEUS ===== -->
+    <section class="ch ch-1" data-ch="1" data-key="zeus" aria-label="Trial I — Zeus on storm-wrecked Olympus">
+      <div class="copy copy--left">
+        <p class="kicker"><span>Trial I</span> Storm-wrecked Olympus</p>
+        <h2 class="title">Call the<br><em>Lightning</em></h2>
+        <p class="caption" data-words>The king of the gods stands on the ruins of his own mountain. He lends his bolt to no one — unless you can bear the charge.</p>
+        <button class="preview" type="button" data-ep="zeus" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-zeus.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>The Storm King ▸</span>
+        </button>
+      </div>
+      <div class="trial trial--bolt" id="trialBolt">
+        <p class="trial__label"><b>Trial I</b> · The Thunderbolt</p>
+        <div class="bolt-row">
+          <button class="charge" id="chargeBtn" type="button" aria-describedby="boltHint" data-cursor="Hold">
+            <svg class="charge__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="charge__fill" id="chargeFill" cx="50" cy="50" r="44"/></svg>
+            <svg class="charge__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z"/></svg>
+            <span class="sr-only">Hold to call the lightning</span>
+          </button>
+          <div class="bolt-copy">
+            <p class="trial__hint" id="boltHint">Press and hold to gather the storm</p>
+            <p class="inscription inscription--sm" id="boltInscription">The clouds wait for a hand brave enough.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CH 2 — ATHENA ===== -->
+    <section class="ch ch-2" data-ch="2" data-key="athena" aria-label="Trial II — Athena in the ruined temple">
+      <div class="copy copy--left">
+        <p class="kicker"><span>Trial II</span> The Ruined Temple</p>
+        <h2 class="title">Raise the<br><em>Aegis</em></h2>
+        <p class="caption" data-words>Born armoured from the skull of Zeus, the grey-eyed goddess asks one question of every hero: will you win with your mind, or with your spear?</p>
+        <button class="preview" type="button" data-ep="athena" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-athena.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>Athena's Aegis ▸</span>
+        </button>
+      </div>
+      <div class="trial trial--aegis" id="trialAegis">
+        <p class="trial__label"><b>Trial II</b> · The Strategy</p>
+        <div class="aegis-row">
+          <div class="aegis" id="aegis" aria-hidden="true"><span class="aegis__rim"></span><span class="aegis__face"></span><span class="aegis__shine"></span></div>
+          <div class="choices choices--two" role="group" aria-label="Choose your strategy">
+            <button class="choice" type="button" data-aegis="wisdom" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l3 2.5M19 5l-3 2.5M12 21c-4.5 0-7-3.5-7-8.5C5 8.5 8 6 12 6s7 2.5 7 6.5c0 5-2.5 8.5-7 8.5z"/><circle cx="9.3" cy="11.5" r="1.6"/><circle cx="14.7" cy="11.5" r="1.6"/><path d="M12 14v1.8"/></svg>
+              <span>Counsel of Wisdom</span>
+            </button>
+            <button class="choice" type="button" data-aegis="war" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 18 6M15.5 3.5 20.5 3l-.5 5M4 20l-1 1M7 15l2 2"/></svg>
+              <span>Spear of War</span>
+            </button>
+          </div>
+        </div>
+        <p class="inscription inscription--sm" id="aegisInscription">The owl watches. The shield waits to be raised.</p>
+      </div>
+    </section>
+
+    <!-- ===== CH 3 — POSEIDON ===== -->
+    <section class="ch ch-3" data-ch="3" data-key="poseidon" aria-label="Trial III — Poseidon and the drowned sea">
+      <div class="copy copy--right">
+        <p class="kicker"><span>Trial III</span> The Drowned Sea</p>
+        <h2 class="title">Command the<br><em>Tide</em></h2>
+        <p class="caption" data-words>The earth-shaker lifts his trident and the sea climbs over the old temples. Drag his trident — raise the storm, or still the deep.</p>
+        <button class="preview" type="button" data-ep="poseidon" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-poseidon.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>The Drowned Sea ▸</span>
+        </button>
+      </div>
+      <div class="trial trial--sea" id="trialSea">
+        <p class="trial__label"><b>Trial III</b> · The Tide</p>
+        <div class="sea-row">
+          <div class="trident" id="trident" role="slider" tabindex="0" aria-label="Trident — drag up to raise the storm, down to calm the sea" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" aria-valuetext="Restless sea" data-cursor="Drag">
+            <span class="trident__track"><i id="tridentFill"></i></span>
+            <span class="trident__thumb" id="tridentThumb">
+              <svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 39V12M5 3v6.5a7 7 0 0 0 14 0V3M12 1v10M5 3 3.5 6M5 3l1.5 3M19 3l-1.5 3M19 3l1.5 3M12 1l-1.6 3M12 1l1.6 3"/></svg>
+            </span>
+            <span class="trident__tick trident__tick--top">Storm</span>
+            <span class="trident__tick trident__tick--bot">Calm</span>
+          </div>
+          <div class="sea-copy">
+            <div class="choices choices--two" role="group" aria-label="Command the sea">
+              <button class="choice" type="button" data-sea="calm" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>
+                <span>Calm the Sea</span>
+              </button>
+              <button class="choice" type="button" data-sea="storm" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17c3 0 4-9 9-9 3 0 4 3 2 5-1.5 1.4-4 .5-3.5-1.5M14 17c2.5 0 3.5-2 8-2"/></svg>
+                <span>Raise the Storm</span>
+              </button>
+            </div>
+            <p class="inscription inscription--sm" id="seaInscription">The sea is restless. It is waiting for a command.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CH 4 — MEDUSA ===== -->
+    <section class="ch ch-4" data-ch="4" data-key="medusa" aria-label="Trial IV — Medusa in the petrified temple">
+      <div class="copy copy--left">
+        <p class="kicker"><span>Trial IV</span> The Petrified Temple</p>
+        <h2 class="title">Meet the<br><em>Gorgon</em></h2>
+        <p class="caption" data-words>Cursed by Athena in the temple where Poseidon found her, Medusa turns every gaze to stone. The statues around you were heroes once.</p>
+        <button class="preview" type="button" data-ep="medusa" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-medusa.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>The Gorgon's Gaze ▸</span>
+        </button>
+      </div>
+      <div class="trial trial--gaze" id="trialGaze">
+        <p class="trial__label"><b>Trial IV</b> · The Gaze</p>
+        <div class="choices choices--two" role="group" aria-label="Face Medusa">
+          <button class="choice" type="button" data-gaze="meet" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>
+            <span>Meet her Gaze</span>
+          </button>
+          <button class="choice" type="button" data-gaze="avert" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c3 3.5 6 5 10 5s7-1.5 10-5M5 12.5 3.5 15M9 14l-.8 2.8M15 14l.8 2.8M19 12.5l1.5 2.5"/></svg>
+            <span>Avert your Eyes</span>
+          </button>
+        </div>
+        <p class="inscription inscription--sm" id="gazeInscription">Snakes whisper. Two burning eyes find yours.</p>
+      </div>
+    </section>
+
+    <!-- ===== CH 5 — THE FROZEN THRESHOLD (THE WENDIGO) ===== -->
+    <section class="ch ch-5" data-ch="5" data-key="wendigo" aria-label="Trial V — The Frozen Threshold, the Wendigo between the worlds">
+      <div class="copy copy--right">
+        <p class="kicker"><span>Trial V</span> The Descent</p>
+        <h2 class="title">The Frozen<br><em>Threshold</em></h2>
+        <p class="caption" data-words>Something hungers between the worlds. Do not look back.</p>
+        <button class="preview" type="button" data-ep="wendigo" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-wendigo.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>The Frozen Threshold ▸</span>
+        </button>
+      </div>
+      <div class="trial trial--frost" id="trialFrost">
+        <p class="trial__label"><b>Trial V</b> · The Threshold</p>
+        <p class="trial__hint">It watches where you look. Keep descending.</p>
+        <p class="inscription inscription--sm" id="frostInscription">The snow erases your tracks behind you. Something else is making new ones.</p>
+      </div>
+    </section>
+
+    <!-- ===== CH 6 — STYX ===== -->
+    <section class="ch ch-6" data-ch="6" data-key="styx" aria-label="Trial VI — Charon on the River Styx">
+      <div class="copy copy--right">
+        <p class="kicker"><span>Trial VI</span> The River Styx</p>
+        <h2 class="title">Pay the<br><em>Ferryman</em></h2>
+        <p class="caption" data-words>Past the frozen threshold lies the realm of the dead. No soul crosses the black water unpaid. Lay the obol upon the skiff — or wander the grey shore for a hundred years.</p>
+      </div>
+
+      <div class="drop" id="dropTarget" aria-hidden="true">
+        <span class="drop__ring"></span><span class="drop__ring drop__ring--2"></span>
+        <span class="drop__label">Place the obol</span>
+      </div>
+
+      <div class="stamp" id="stamp" aria-hidden="true"><span>Passage</span><span>Granted</span></div>
+
+      <div class="trial trial--obol" id="trialObol">
+        <p class="trial__label"><b>Trial VI</b> · The Toll</p>
+        <div class="obol-row">
+          <div class="obol-home">
+            <button class="obol" id="obol" type="button" aria-label="Obol coin — drag onto Charon's skiff, or press Enter to toss" data-cursor="Drag">
+              <span class="obol__face"><span class="obol__glyph">Χ</span><span class="obol__ring"></span></span>
+            </button>
+          </div>
+          <div class="obol-copy">
+            <p class="trial__hint" id="obolHint">Drag the obol onto the skiff</p>
+            <button class="btn btn--ghost" id="tossObol" type="button">Toss Obol</button>
+          </div>
+        </div>
+        <button class="badge" id="obolBadge" type="button" hidden data-cursor="Play">
+          <span class="badge__thumb" data-thumb="assets/desktop/scene-styx.webp"></span>
+          <span class="badge__txt"><small>Preview unlocked</small>Charon's Toll ▸</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== CH 7 — CERBERUS ===== -->
+    <section class="ch ch-7" data-ch="7" data-key="cerberus" aria-label="Trial VII — Cerberus at the Gates of Tartarus">
+      <div class="copy copy--left">
+        <p class="kicker"><span>Trial VII</span> Gates of Tartarus</p>
+        <h2 class="title">Face the<br><em>Hound</em></h2>
+        <p class="caption" data-words>Three heads. One hunger. The hound of Hades lets every soul in — and none back out. Choose how you will pass.</p>
+      </div>
+
+      <div class="trial trial--hound" id="trialHound">
+        <p class="trial__label"><b>Trial VII</b> · Pass the Hound</p>
+        <div class="choices" role="group" aria-label="Choose how to face Cerberus">
+          <button class="choice" type="button" data-hound="honey" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z"/></svg>
+            <span>Soothe with Honey</span>
+          </button>
+          <button class="choice" type="button" data-hound="chains" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="8" width="10" height="8" rx="4"/><rect x="11.5" y="8" width="10" height="8" rx="4"/></svg>
+            <span>Command the Chains</span>
+          </button>
+          <button class="choice" type="button" data-hound="defiant" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l7.5 3v6c0 5-3.3 8.6-7.5 10-4.2-1.4-7.5-5-7.5-10v-6z"/></svg>
+            <span>Stand Defiant</span>
+          </button>
+        </div>
+        <p class="inscription" id="houndInscription">Six burning eyes wait for your answer.</p>
+        <button class="feature" id="houndFeature" type="button" hidden>
+          <span class="feature__thumb" id="houndFeatureThumb"></span>
+          <span class="feature__txt"><small>Featured episode</small><b id="houndFeatureTitle">—</b></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== CH 8 — HADES / VERDICT ===== -->
+    <section class="ch ch-8" data-ch="8" data-key="hades" aria-label="The Verdict — Throne of Hades">
+      <div class="copy copy--left copy--verdict">
+        <p class="kicker"><span>The Verdict</span> Throne of Hades</p>
+        <p class="caption caption--small" data-words>Every trial leaves a mark. The unseen king reads yours, and names you.</p>
+        <h2 class="verdict" id="verdictName" aria-live="polite">Unbound Wanderer</h2>
+        <p class="verdict__line" id="verdictLine">—</p>
+        <ul class="record" id="record">
+          <li><span>Bolt</span><b data-rec="zeus">Uncalled</b></li>
+          <li><span>Aegis</span><b data-rec="aegis">Unchosen</b></li>
+          <li><span>Sea</span><b data-rec="sea">Untouched</b></li>
+          <li><span>Gaze</span><b data-rec="gaze">Unmet</b></li>
+          <li><span>Toll</span><b data-rec="obol">Unpaid</b></li>
+          <li><span>Hound</span><b data-rec="hound">Unfaced</b></li>
+        </ul>
+        <div class="cta-row">
+          <button class="btn btn--gold" id="verdictEp" type="button" data-cursor="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span id="verdictEpTxt">Watch: The Unseen King</span>
+          </button>
+          <button class="btn btn--ghost" id="replay" type="button">Retake the Trials</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CH 9 — FINALE: THE GREEK THREAD WEB ===== -->
+    <section class="ch ch-9 finale" data-ch="9" data-key="web" aria-label="Finale — the threads of Olympus">
+      <canvas class="web-canvas" id="webCanvas" aria-hidden="true"></canvas>
+      <div class="finale__head">
+        <p class="kicker"><span>Finale</span> The Greek Thread Web</p>
+        <h2 class="title title--finale">The Threads <br>of <em>Olympus</em></h2>
+        <p class="caption caption--small" data-words>Brothers, a daughter, a curse, a hunger and the hound of the dead — eight figures, one web. Touch a figure to return to their trial.</p>
+        <ul class="legend" aria-label="Thread legend">
+          <li class="legend__gold"><i></i>Family bond</li>
+          <li class="legend__crimson"><i></i>Rivalry &amp; curse</li>
+        </ul>
+      </div>
+      <div class="web" id="web">
+        <div class="web__nodes" id="webNodes" role="group" aria-label="Figures of the Greek journey — choose one to return to their chapter"></div>
+      </div>
+
+      <div class="reel" id="reel">
+        <div class="reel__head">
+          <p class="reel__title">Episode Reel <span>— chosen by your trials</span></p>
+          <a class="btn btn--gold btn--sm reel__follow" href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener" data-cursor="Follow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+            Follow @ironsagamyths
+          </a>
+        </div>
+        <div class="reel__track" id="reelTrack" role="list"></div>
+      </div>
+    </section>
+
+    <!-- ============ HUD ============ -->
+    <header class="hud-top">
+      <a class="brand" href="#" id="brandHome" aria-label="Iron Saga Myths — back to the realm gate">
+        <span class="brand__sigil" aria-hidden="true"></span>
+        <span class="brand__name">Iron Saga Myths</span>
+      </a>
+      <div class="hud-chapter" aria-live="polite">
+        <span class="hud-chapter__num" id="hudNum">00</span>
+        <span class="hud-chapter__sep">/ 09</span>
+        <span class="hud-chapter__name" id="hudName">The Realm Gate</span>
+        <span class="hud-chapter__depth" id="hudDepth">Choose</span>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-btn hud-realms" id="realmsBtn" type="button" aria-label="Return to the realm gate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 20V10a2.5 2.5 0 0 1 5 0v10M9.5 20V8a2.5 2.5 0 0 1 5 0v12M16.5 20V10a2.5 2.5 0 0 1 5 0v10M1 20.5h22"/></svg>
+          <span>Realms</span>
+        </button>
+        <button class="hud-btn sound" id="soundToggle" type="button" aria-pressed="false" aria-label="Toggle ambient sound">
+          <span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="sound__txt" id="soundTxt">Sound off</span>
+        </button>
+        <a class="hud-btn hud-follow" href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener" aria-label="Follow @ironsagamyths on TikTok">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>
+          <span>Follow</span>
+        </a>
+      </div>
+    </header>
+
+    <nav class="rail" aria-label="Chapters">
+      <button type="button" class="rail__dot" data-jump="gate" aria-label="The Realm Gate"><i></i><span>Gate</span></button>
+      <button type="button" class="rail__dot" data-jump="zeus" aria-label="Trial I — Zeus"><i></i><span>I · Zeus</span></button>
+      <button type="button" class="rail__dot" data-jump="athena" aria-label="Trial II — Athena"><i></i><span>II · Athena</span></button>
+      <button type="button" class="rail__dot" data-jump="poseidon" aria-label="Trial III — Poseidon"><i></i><span>III · Poseidon</span></button>
+      <button type="button" class="rail__dot" data-jump="medusa" aria-label="Trial IV — Medusa"><i></i><span>IV · Medusa</span></button>
+      <button type="button" class="rail__dot" data-jump="wendigo" aria-label="Trial V — The Frozen Threshold (Wendigo)"><i></i><span>V · Wendigo</span></button>
+      <button type="button" class="rail__dot" data-jump="styx" aria-label="Trial VI — River Styx"><i></i><span>VI · Styx</span></button>
+      <button type="button" class="rail__dot" data-jump="cerberus" aria-label="Trial VII — Cerberus"><i></i><span>VII · Cerberus</span></button>
+      <button type="button" class="rail__dot" data-jump="hades" aria-label="The Verdict — Throne of Hades"><i></i><span>Hades</span></button>
+      <button type="button" class="rail__dot" data-jump="web" aria-label="Finale — the thread web and episodes"><i></i><span>Web</span></button>
+    </nav>
+
+    <div class="tracker" aria-label="Trial status">
+      <button type="button" class="tracker__item" data-jump="zeus" data-track="zeus" aria-label="Trial I, Bolt: pending"><i></i><span class="tracker__n">I</span><span class="tracker__t">Bolt<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="athena" data-track="aegis" aria-label="Trial II, Aegis: pending"><i></i><span class="tracker__n">II</span><span class="tracker__t">Aegis<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="poseidon" data-track="sea" aria-label="Trial III, Sea: pending"><i></i><span class="tracker__n">III</span><span class="tracker__t">Sea<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="medusa" data-track="gaze" aria-label="Trial IV, Gaze: pending"><i></i><span class="tracker__n">IV</span><span class="tracker__t">Gaze<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="wendigo" data-track="frost" aria-label="Trial V, Frost: pending"><i></i><span class="tracker__n">V</span><span class="tracker__t">Frost<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="styx" data-track="obol" aria-label="Trial VI, Toll: pending"><i></i><span class="tracker__n">VI</span><span class="tracker__t">Toll<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="cerberus" data-track="hound" aria-label="Trial VII, Hound: pending"><i></i><span class="tracker__n">VII</span><span class="tracker__t">Hound<b>Pending</b></span></button>
+    </div>
+
+    <button class="skip" id="skipBtn" type="button"><span>Skip to Episodes</span><i aria-hidden="true">↓</i></button>
+    <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+  </main>
+
+  <!-- the scroll track: the playhead for the film -->
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <!-- ============ GREEK PORTAL WARP (entry transition) ============ -->
+  <div class="warp" id="warp" aria-hidden="true">
+    <div class="warp__img"></div>
+    <div class="warp__flare"></div>
+    <div class="warp__white"></div>
+  </div>
+
+  <!-- ============ WORK-IN-PROGRESS REALM MESSAGE ============ -->
+  <div class="forge" id="forge" role="dialog" aria-modal="true" aria-labelledby="forgeTitle" aria-describedby="forgeLine" hidden>
+    <div class="forge__backdrop" data-forge-close></div>
+    <div class="forge__panel" style="--realm:#f2a94a">
+      <div class="forge__embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <span class="forge__anvil" aria-hidden="true"></span>
+      <p class="forge__realm" id="forgeRealm">The Norse Realm</p>
+      <h2 class="forge__title" id="forgeTitle">Work in progress</h2>
+      <p class="forge__line" id="forgeLine">This realm is still being forged.</p>
+      <p class="forge__sub">The Greek gate stands open. Follow <a href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">@ironsagamyths</a> to know when this one is lit.</p>
+      <button class="btn btn--ghost forge__close" id="forgeClose" type="button" data-forge-close>Return to the gate</button>
+    </div>
+  </div>
+
+  <!-- ============ EPISODE MODAL ============ -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__frame">
+      <div class="modal__video-wrap">
+        <video class="modal__video" id="modalVideo" muted loop playsinline preload="metadata"></video>
+        <button class="modal__bigplay" id="modalBigPlay" type="button" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+      </div>
+      <div class="modal__bar">
+        <div class="modal__meta">
+          <p class="modal__myth" id="modalMyth">Greek</p>
+          <p class="modal__title" id="modalTitle">Episode</p>
+        </div>
+        <div class="modal__controls">
+          <button class="icon-btn" id="modalPlay" type="button" aria-label="Pause">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="modal__scrub" id="modalScrub" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="modalScrubFill"></i></div>
+          <span class="modal__time" id="modalTime">0:00</span>
+          <button class="icon-btn" id="modalMute" type="button" aria-label="Unmute">
+            <svg class="i-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9h4l5-4v14l-5-4H4z"/></svg>
+            <svg class="i-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <a class="btn btn--gold btn--sm" href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">Follow</a>
+          <button class="icon-btn icon-btn--close" id="modalClose" type="button" aria-label="Close episode" data-close>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CURSOR ============ -->
+  <div class="cursor" id="cursor" aria-hidden="true">
+    <div class="cursor__ring"><span class="cursor__label" id="cursorLabel"></span></div>
+    <div class="cursor__dot"></div>
+  </div>
+
+  <noscript><p class="noscript">Trials of Olympus needs JavaScript to play. Watch the saga on <a href="https://www.tiktok.com/@ironsagamyths">TikTok @ironsagamyths</a>.</p></noscript>
+
+  <!-- Classic UMD scripts only (file:// safe — no ES modules) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
