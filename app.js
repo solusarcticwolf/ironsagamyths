@@ -3058,6 +3058,263 @@
 
   document.addEventListener('visibilitychange', function () { if (document.hidden && !modal.hidden) mVideo.pause(); });
 
+  /* ------------------------------------------------------------------ *
+   * Silent background preload: warm the HTTP cache only.
+   * Compressed bytes are discarded after fetching; the existing decode-ahead
+   * window remains the only place that creates or retains image bitmaps.
+   * ------------------------------------------------------------------ */
+  (function () {
+    if (!window.fetch || !/^https?:$/.test(window.location.protocol)) return;
+
+    var groups = [], warmed = {}, retries = [], bgActive = 0;
+    var started = false, timer = 0, lastInput = -1000;
+    var readySince = 0;
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+    var ua = navigator.userAgent || '';
+    var mobile = !!(navigator.userAgentData && navigator.userAgentData.mobile) ||
+      /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function add(group, url, seq, i) {
+      group.items.push({ url: url, seq: seq || null, i: i || 0 });
+    }
+    function stillUrl(key) { return key.indexOf('/') >= 0 ? key : 'assets/desktop/scene-' + key + '.webp'; }
+
+    for (var ci = 1; ci < NCH; ci++) {
+      var ch = CHAPTERS[ci], g = { ci: ci, cursor: 0, items: [] };
+      if (ch.still) add(g, stillUrl(ch.still));
+      if (ch.seq) {
+        for (var fi = 0; fi < SEQS[ch.seq].n; fi++) add(g, framePath(ch.seq, fi), ch.seq, fi);
+      }
+      if (ch.key === 'web') {
+        add(g, FATES_BG);
+        WEB_NODES.forEach(function (n) { add(g, stillUrl(n.still)); });
+      }
+      groups.push(g);
+    }
+    // Optional episode/hover videos come after the scrolling scenes.
+    var videos = CHAPTERS.filter(function (ch) { return !!EPISODES[ch.key]; }).map(function (ch) {
+      return { ci: CI[ch.key], cursor: 0, items: [{ url: EPISODES[ch.key].video }] };
+    });
+
+    // 0 = full desktop preload, 1 = mobile (next 2 scenes), 2 = data saver (next 1 scene)
+    function mode() {
+      if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) return 2;
+      if (mobile) return 1;
+      return 0;
+    }
+
+    var stillKeys = {};
+    stillKeys[FATES_BG] = FATES_BG;
+    CHAPTERS.forEach(function (ch) { if (ch.still) stillKeys[stillUrl(ch.still)] = ch.still; });
+
+    function skip(item) {
+      if (warmed[item.url]) return true;
+      if (item.seq) {
+        var rec = SEQS[item.seq].req[item.i];
+        if (rec && !rec.failed) { warmed[item.url] = 1; return true; }
+      } else if (stillKeys[item.url]) {
+        var stt = STILLS[stillKeys[item.url]];
+        if (stt && stt.done && stt.img.naturalWidth) { warmed[item.url] = 1; return true; }
+      }
+      return false;
+    }
+
+    function pick(list, from, to) {
+      for (var n = 0; n < list.length; n++) {
+        var gr = list[n];
+        if (gr.ci < from || gr.ci > to) continue;
+        while (gr.cursor < gr.items.length) {
+          var item = gr.items[gr.cursor++];
+          if (!skip(item)) return item;
+        }
+      }
+      return null;
+    }
+
+    function position() {
+      var p = decTargetP !== null ? decTargetP : (smoothP !== null ? smoothP : getProgress());
+      return Math.max(1, chapterAt(p));
+    }
+
+    function nextItem() {
+      var m = mode();
+      var cur = position();
+      var from = m ? cur : 1;
+      var to = m ? Math.min(NCH - 1, cur + (m === 2 ? 1 : 2)) : NCH - 1;
+      for (var r = 0; r < retries.length; r++) {
+        var rt0 = retries[r];
+        if (rt0.ci >= from && rt0.ci <= to && performance.now() >= rt0.at) {
+          retries.splice(r, 1);
+          if (!skip(rt0.item)) { rt0.item.retry = true; rt0.item.ci = rt0.ci; return rt0.item; }
+          r--;
+        }
+      }
+      var item = pick(groups, from, to);
+      if (item) return item;
+      // The episode videos are optional: leave them on demand on mobile and data-saving connections.
+      if (!m) {
+        return pick(videos, 1, NCH - 1);
+        
+      }
+      return null;
+    }
+
+    function initialReady() {
+      if (!booted) return false;
+      var now = performance.now();
+      if (!readySince) readySince = now;
+      var waited = now - readySince;
+      if (waited < 500) return false;
+
+      var gateRec = STILLS['realm-gate'];
+      var gateFrame = SEQS['realm-gate'];
+      var gateReady = !!(gateRec && gateRec.done && (gateFrame.ok[0] || (gateFrame.req[0] && gateFrame.req[0].failed)));
+      var v = gv.el;
+      if (v && !gv.failed) {
+        if (v.readyState < 2) gateReady = false;
+        else {
+          // Let the 31 MB gate loop finish buffering before using bandwidth for later scenes.
+          var full = false;
+          try {
+            if (isFinite(v.duration) && v.duration > 0 && v.buffered.length) {
+              full = v.buffered.end(v.buffered.length - 1) >= v.duration - 0.5;
+            }
+          } catch (e) { full = false; }
+          if (!full && waited < 10000) gateReady = false;
+        }
+      }
+
+      var zeusReady = false;
+      if (position() > CI.zeus) {
+        zeusReady = true;
+      } else {
+        var decoded = 0, liveKeys = Object.keys(decLive);
+        for (var i = 0; i < liveKeys.length; i++) if (liveKeys[i].indexOf('f|zeus|') === 0) decoded++;
+        zeusReady = decoded >= 20;
+      }
+      if (gateReady && zeusReady && inflight === 0 && queue.length === 0) return true;
+      // A failed or stalled initial asset must not prevent background loading forever.
+      return waited >= 30000;
+    }
+
+    function moving() {
+      var now = performance.now();
+      if (gate.entering || gate.flying) return true;
+      if (now - lastInput < 350) return true;
+      if (lastMoveT > 0 && now - lastMoveT < 350) return true;
+      if (smoothP !== null && !gate.locked && Math.abs(getProgress() - smoothP) >= 0.00002) return true;
+      return false;
+    }
+
+    function warm(url) {
+      return new Promise(function (resolve) {
+        var ctrl = window.AbortController ? new AbortController() : null;
+        var timeout = 0, ended = false;
+        function done(ok) {
+          if (ended) return;
+          ended = true;
+          if (timeout) clearTimeout(timeout);
+          resolve(ok);
+        }
+        function arm() {
+          if (!ctrl) return;
+          if (timeout) clearTimeout(timeout);
+          timeout = setTimeout(function () { ctrl.abort(); done(false); }, 30000);
+        }
+        var opts = { cache: 'default', priority: 'low', credentials: 'same-origin' };
+        if (ctrl) opts.signal = ctrl.signal;
+        arm();
+        try {
+          fetch(url, opts).then(function (res) {
+            if (!res.ok) {
+              if (ctrl) ctrl.abort();
+              done(false);
+              return;
+            }
+            if (res.body && typeof res.body.getReader === 'function') {
+              var reader = res.body.getReader();
+              var consume = function () {
+                return reader.read().then(function (part) {
+                  arm();
+                  if (part.done) { done(true); return; }
+                  return consume();
+                });
+              };
+              return consume();
+            }
+            return res.blob().then(function () { done(true); });
+          }).catch(function () { done(false); });
+        } catch (e) { done(false); }
+      });
+    }
+
+    // Record the chapter of every item so retries respect the mobile window.
+    groups.concat(videos).forEach(function (gr) {
+      gr.items.forEach(function (item) { item.ci = gr.ci; });
+    });
+
+    function schedule(ms) {
+      if (timer) return;
+      timer = setTimeout(function () {
+        if (window.requestIdleCallback && !document.hidden) {
+          window.requestIdleCallback(function () { timer = 0; run(); }, { timeout: 250 });
+        } else {
+          timer = 0;
+          run();
+        }
+      }, ms);
+    }
+
+    function run() {
+      if (!started) {
+        if (!initialReady()) { schedule(300); return; }
+        started = true;
+      }
+      if (moving() || inflight > 0 || queue.length > 0) { schedule(200); return; }
+
+      var limit = mode() ? 2 : 4;
+      var launched = 0;
+      while (bgActive < limit) {
+        var item = nextItem();
+        if (!item) break;
+        launched++;
+        (function (it) {
+          bgActive++;
+          warm(it.url).then(function (ok) {
+            bgActive--;
+            if (ok) warmed[it.url] = 1;
+            else if (!it.retry) {
+              warmed[it.url] = 0;
+              retries.push({ item: it, ci: it.ci, at: performance.now() + 2000 });
+            } else {
+              warmed[it.url] = 1; // give up silently; the normal loader can still request it
+            }
+          });
+        })(item);
+      }
+      // Keep a lightweight poll only for retries or a moving mobile window.
+      if (!launched && bgActive === 0) {
+        var completed = groups.every(function (gr) { return gr.cursor >= gr.items.length; }) &&
+          videos.every(function (gr) { return gr.cursor >= gr.items.length; });
+        if (completed && !retries.length) return;
+        schedule(1000);
+      } else {
+        schedule(mode() ? 120 : 60);
+      }
+    }
+
+    function noteInput() { lastInput = performance.now(); }
+    window.addEventListener('wheel', function () { if (!gate.locked) noteInput(); }, { passive: true });
+    window.addEventListener('touchmove', noteInput, { passive: true });
+    window.addEventListener('scroll', function () { if (!gate.locked) noteInput(); }, { passive: true });
+    window.addEventListener('keydown', function (e) {
+      if (!gate.locked && /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(e.key)) noteInput();
+    }, { passive: true });
+
+    schedule(300);
+  })();
+
   // QA hook (read-only helpers for automated checks)
   window.__trials = {
     state: state, gate: gate, BOUNDS: BOUNDS, JUMPS: JUMPS, CI: CI, keys: CHAPTERS.map(function (c) { return c.key; }), look: wLook,
