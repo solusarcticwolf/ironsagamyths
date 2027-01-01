@@ -9,7 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <!-- realm selection: realms-data.js holds every realm's config, realm-boot.js picks one (?realm= / ism-realm) before anything renders -->
+  <script src="realms-data.js?v=hecate0101"></script>
+  <script src="focal-points.js?v=hecate0101"></script>
+  <script src="focal.js?v=hecate0101"></script>
+  <script src="realm-boot.js?v=hecate0101"></script>
+  <link rel="stylesheet" href="styles.css?v=hecate0101">
+  <link rel="stylesheet" href="grimoire/grimoire.css?v=hecate0101">
+  <link rel="stylesheet" href="v2.css?v=hecate0101">
+  <link rel="stylesheet" href="realm-japanese.css?v=hecate0101">
+  <link rel="stylesheet" href="openings.css?v=hecate0101">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -61,13 +70,14 @@
         </button>
         <button class="portal" type="button" data-realm="japanese" style="--realm:#ff5a4a">
           <span class="portal__glow" aria-hidden="true"></span>
-          <span class="portal__label"><small>Realm IV</small><b>Japanese</b><em>Being forged</em></span>
+          <span class="portal__label"><small>Realm IV</small><b>Japanese</b><em>Takamagahara &amp; Yomi</em></span>
         </button>
       </div>
       <div class="gate__copy">
         <p class="kicker kicker--center"><span>The Hall of Realms</span> Four gates · one saga</p>
         <div class="wordmark" id="wordmark" aria-label="Iron Saga Myths"></div>
         <p class="gate__hint" id="gateHint"><span>Choose a gate to begin</span></p>
+        <button type="button" class="gate__continue" id="gateContinue" hidden><span>Continue to <b class="gate__continue-name">Greek</b></span><i aria-hidden="true">→</i></button>
       </div>
     </section>
 
@@ -194,21 +204,34 @@
       </div>
     </section>
 
-    <!-- ===== CH 5 — THE FROZEN THRESHOLD (THE WENDIGO) ===== -->
-    <section class="ch ch-5" data-ch="5" data-key="wendigo" aria-label="Trial V — The Frozen Threshold, the Wendigo between the worlds">
+    <!-- ===== CH 5 — THE CROSSROADS (HECATE) ===== -->
+    <section class="ch ch-5" data-ch="5" data-key="hecate" aria-label="Trial V — The Crossroads, Hecate, Keeper of the Threshold">
       <div class="copy copy--right">
-        <p class="kicker"><span>Trial V</span> The Descent</p>
-        <h2 class="title">The Frozen<br><em>Threshold</em></h2>
-        <p class="caption" data-words>Something hungers between the worlds. Do not look back.</p>
-        <button class="preview" type="button" data-ep="wendigo" data-cursor="Play">
-          <span class="preview__thumb" data-thumb="assets/desktop/scene-wendigo.webp"></span>
-          <span class="preview__txt"><small>Episode preview</small>The Frozen Threshold ▸</span>
+        <p class="kicker"><span>Trial V</span> The Crossroads</p>
+        <h2 class="title">Unlock the<br><em>Threshold</em></h2>
+        <p class="caption" data-words>Where three roads meet, Hecate keeps the threshold between the living and the dead. Light her torches, then turn the iron key.</p>
+        <button class="preview" type="button" data-ep="hecate" data-cursor="Play">
+          <span class="preview__thumb" data-thumb="assets/desktop/scene-hecate.webp"></span>
+          <span class="preview__txt"><small>Episode preview</small>Keeper of the Threshold ▸</span>
         </button>
       </div>
-      <div class="trial trial--frost" id="trialFrost">
+      <div class="trial trial--hecate" id="trialHecate">
         <p class="trial__label"><b>Trial V</b> · The Threshold</p>
-        <p class="trial__hint">It watches where you look. Keep descending.</p>
-        <p class="inscription inscription--sm" id="frostInscription">The snow erases your tracks behind you. Something else is making new ones.</p>
+        <div class="choices" role="group" aria-label="Unlock the threshold: light both torches, then turn the key">
+          <button class="choice" type="button" data-hec="torchL" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21 10.2 12.5h3.6L15 21zM10.2 12.5 9 10.6h6l-1.2 1.9"/><path class="flame" d="M12 9.6c-3-1.8-3.2-4.6-1.2-8 .3 1.8 1.4 2.3 2.2 3.3 1.3 1.6 1.7 3.6-1 4.7z"/></svg>
+            <span>Light the Left Torch</span>
+          </button>
+          <button class="choice" type="button" data-hec="torchR" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21 10.2 12.5h3.6L15 21zM10.2 12.5 9 10.6h6l-1.2 1.9"/><path class="flame" d="M12 9.6c-3-1.8-3.2-4.6-1.2-8 .3 1.8 1.4 2.3 2.2 3.3 1.3 1.6 1.7 3.6-1 4.7z"/></svg>
+            <span>Light the Right Torch</span>
+          </button>
+          <button class="choice" type="button" data-hec="key" aria-pressed="false" aria-disabled="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4.2"/><path d="M11.2 11.2 21 21M17 17l2.6-2.6M14 14l2-2"/><circle cx="8" cy="8" r="1.2"/></svg>
+            <span>Turn the Iron Key</span>
+          </button>
+        </div>
+        <p class="inscription inscription--sm" id="hecateInscription" aria-live="polite">Two dark torches, an iron key. The threshold waits for light.</p>
       </div>
     </section>
 
@@ -217,7 +240,7 @@
       <div class="copy copy--right">
         <p class="kicker"><span>Trial VI</span> The River Styx</p>
         <h2 class="title">Pay the<br><em>Ferryman</em></h2>
-        <p class="caption" data-words>Past the frozen threshold lies the realm of the dead. No soul crosses the black water unpaid. Lay the obol upon the skiff — or wander the grey shore for a hundred years.</p>
+        <p class="caption" data-words>Past the crossroads threshold lies the realm of the dead. No soul crosses the black water unpaid. Lay the obol upon the skiff — or wander the grey shore for a hundred years.</p>
       </div>
 
       <div class="drop" id="dropTarget" aria-hidden="true">
@@ -328,7 +351,7 @@
             Follow @ironsagamyths
           </a>
         </div>
-        <div class="reel__track" id="reelTrack" role="list"></div>
+        <div class="reel__track" id="reelTrack" role="list" data-lenis-prevent-touch></div>
       </div>
     </section>
 
@@ -366,7 +389,7 @@
       <button type="button" class="rail__dot" data-jump="athena" aria-label="Trial II — Athena"><i></i><span>II · Athena</span></button>
       <button type="button" class="rail__dot" data-jump="poseidon" aria-label="Trial III — Poseidon"><i></i><span>III · Poseidon</span></button>
       <button type="button" class="rail__dot" data-jump="medusa" aria-label="Trial IV — Medusa"><i></i><span>IV · Medusa</span></button>
-      <button type="button" class="rail__dot" data-jump="wendigo" aria-label="Trial V — The Frozen Threshold (Wendigo)"><i></i><span>V · Wendigo</span></button>
+      <button type="button" class="rail__dot" data-jump="hecate" aria-label="Trial V — The Crossroads (Hecate)"><i></i><span>V · Hecate</span></button>
       <button type="button" class="rail__dot" data-jump="styx" aria-label="Trial VI — River Styx"><i></i><span>VI · Styx</span></button>
       <button type="button" class="rail__dot" data-jump="cerberus" aria-label="Trial VII — Cerberus"><i></i><span>VII · Cerberus</span></button>
       <button type="button" class="rail__dot" data-jump="hades" aria-label="The Verdict — Throne of Hades"><i></i><span>Hades</span></button>
@@ -378,7 +401,7 @@
       <button type="button" class="tracker__item" data-jump="athena" data-track="aegis" aria-label="Trial II, Aegis: pending"><i></i><span class="tracker__n">II</span><span class="tracker__t">Aegis<b>Pending</b></span></button>
       <button type="button" class="tracker__item" data-jump="poseidon" data-track="sea" aria-label="Trial III, Sea: pending"><i></i><span class="tracker__n">III</span><span class="tracker__t">Sea<b>Pending</b></span></button>
       <button type="button" class="tracker__item" data-jump="medusa" data-track="gaze" aria-label="Trial IV, Gaze: pending"><i></i><span class="tracker__n">IV</span><span class="tracker__t">Gaze<b>Pending</b></span></button>
-      <button type="button" class="tracker__item" data-jump="wendigo" data-track="frost" aria-label="Trial V, Frost: pending"><i></i><span class="tracker__n">V</span><span class="tracker__t">Frost<b>Pending</b></span></button>
+      <button type="button" class="tracker__item" data-jump="hecate" data-track="hecate" aria-label="Trial V, Threshold: pending"><i></i><span class="tracker__n">V</span><span class="tracker__t">Threshold<b>Pending</b></span></button>
       <button type="button" class="tracker__item" data-jump="styx" data-track="obol" aria-label="Trial VI, Toll: pending"><i></i><span class="tracker__n">VI</span><span class="tracker__t">Toll<b>Pending</b></span></button>
       <button type="button" class="tracker__item" data-jump="cerberus" data-track="hound" aria-label="Trial VII, Hound: pending"><i></i><span class="tracker__n">VII</span><span class="tracker__t">Hound<b>Pending</b></span></button>
     </div>
@@ -406,7 +429,7 @@
       <p class="forge__realm" id="forgeRealm">The Norse Realm</p>
       <h2 class="forge__title" id="forgeTitle">Work in progress</h2>
       <p class="forge__line" id="forgeLine">This realm is still being forged.</p>
-      <p class="forge__sub">The Greek gate stands open. Follow <a href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">@ironsagamyths</a> to know when this one is lit.</p>
+      <p class="forge__sub">The Greek and Japanese gates stand open. Follow <a href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">@ironsagamyths</a> to know when this one is lit.</p>
       <button class="btn btn--ghost forge__close" id="forgeClose" type="button" data-forge-close>Return to the gate</button>
     </div>
   </div>
@@ -458,8 +481,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="assets-manifest.js"></script>
-  <script src="preload.js"></script>
-  <script src="app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="assets-manifest.js?v=hecate0101"></script>
+  <script src="preload.js?v=hecate0101"></script>
+  <script src="realm-dom.js?v=hecate0101"></script>
+  <script src="openings.js?v=hecate0101"></script>
+  <script src="app.js?v=hecate0101"></script>
+  <script src="japanese-trials.js?v=hecate0101"></script>
+  <script src="v2.js?v=hecate0101"></script>
+  <script src="grimoire/data/greek.js?v=hecate0101"></script>
+  <script src="grimoire/data/japanese.js?v=hecate0101"></script>
+  <script src="grimoire/grimoire.js?v=hecate0101"></script>
 </body>
 </html>

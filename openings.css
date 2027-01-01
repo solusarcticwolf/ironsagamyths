@@ -1,0 +1,58 @@
+/* =========================================================================
+   IRON SAGA MYTHS — realm openings (openings.js). No blur filters of any kind.
+   ========================================================================= */
+
+/* The overlay lives inside #stage, directly above #scene and BELOW the colour grade / fx / fog / vignette / grain, so the
+   opening is graded exactly like the scene it hands over to. */
+.ism-open {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: auto; cursor: default; background: #050507;
+  transform-origin: 50% 50%; will-change: transform;
+}
+.ism-open canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ism-open__fx { pointer-events: none; }
+.ism-open.is-flat .ism-open__gl, .ism-open.is-flat .ism-open__fx { visibility: hidden; }
+
+/* while an opening runs the chapter UI and the gate furniture step aside (at impact / start) */
+body.ism-opening .ch,
+body.ism-opening .rail,
+body.ism-opening .tracker,
+body.ism-opening .progress,
+body.ism-opening .skip,
+body.ism-opening .v2-lore,
+body.ism-opening .ism-seal-fab,
+body.ism-opening .portal,
+body.ism-opening .gate__copy,
+body.ism-opening .gate__continue {
+  opacity: 0 !important; pointer-events: none !important;
+  transition: opacity .16s linear !important;
+}
+
+/* the drifting gate mist thins while an opening runs (so sumi ink stays black, shards keep their contrast) and thickens back after */
+body.ism-opening .fog { opacity: .16 !important; transition: opacity .3s linear !important; }
+body.ism-fogfade .fog { transition: opacity 1.1s ease; }
+
+/* skip hint: bottom-right, quiet, no blur */
+.ism-open-skip {
+  position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 131;
+  margin: 0; padding: 6px 10px; border-radius: 2px;
+  font-family: var(--sans, 'Inter', system-ui, sans-serif); font-size: 10px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
+  color: rgba(233, 236, 240, .62); background: rgba(5, 5, 7, .34); text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+  opacity: 0; transform: translateY(4px); pointer-events: none; user-select: none;
+  transition: opacity .6s ease, transform .6s ease;
+}
+.ism-open-skip.is-on { opacity: 1; transform: none; }
+.ism-open-skip b { font-weight: 600; color: rgba(243, 207, 126, .9); }
+@media (max-width: 640px) { .ism-open-skip { letter-spacing: .16em; font-size: 9px; } }
+
+/* progress ring held over an opening's end frame: the picture stays visible behind it */
+.realm-ring.realm-ring--over { background: radial-gradient(60% 60% at 50% 50%, rgba(5, 5, 7, .58), rgba(5, 5, 7, .08) 75%, rgba(5, 5, 7, 0)); }
+
+/* a realm was opened on the previous page: the page background holds that exact frame until #scene shows it */
+html.ism-opened .stage { opacity: 0; }
+html.ism-opened body > *:not(script):not(style) { opacity: 0 !important; }
+html.ism-opened #loader { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ism-open-skip { transition: none; transform: none; }
+}

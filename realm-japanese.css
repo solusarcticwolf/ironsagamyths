@@ -1,0 +1,305 @@
+/* =========================================================================
+   IRON SAGA MYTHS — the Japanese realm  (loads after v2.css)
+   Everything here is scoped to html[data-realm="japanese"]. The Hall of Realms entry gate keeps its exact
+   look: the palette only switches on once the visitor is past the gate (html.ism-at-gate is removed by the engine).
+
+   Palette   gold #d9a441 · highlight #f3cf7e · vermilion #b8321f · accent #d8402c
+   Mood      scenes 1-7 are brighter (mist + gold); only Scene 8, Yomi, goes dark.
+   ========================================================================= */
+
+/* ---- palette tokens ---- */
+html[data-realm="japanese"]:not(.ism-at-gate),
+html[data-realm="japanese"] body.ism-grim-open {
+  --gold: #d9a441;
+  --gold-hi: #f3cf7e;
+  --gold-lo: #8a6424;
+  --ember: #d8402c;
+  --ember-hi: #f0694f;
+  --accent: #d8402c;
+  --crimson: #b8321f;
+  --jp-vermil: #b8321f;
+  --jp-gold: #d9a441;
+  --jp-gold-hi: #f3cf7e;
+}
+html[data-realm="japanese"]:not(.ism-at-gate) .ism-nav,
+html[data-realm="japanese"]:not(.ism-at-gate) .ism-seal-fab,
+html[data-realm="japanese"] .ism-grim {
+  --ism-gold: #d9a441;
+  --ism-gold-hi: #f3cf7e;
+  --ism-gold-lo: #8a6424;
+  --ism-line: rgba(217, 164, 65, .32);
+  --ism-crimson: #b8321f;
+}
+
+/* ---- ember cursor: warm vermilion-gold ---- */
+html[data-realm="japanese"]:not(.ism-at-gate) .cursor__ring { border-color: rgba(217, 164, 65, .85); }
+html[data-realm="japanese"]:not(.ism-at-gate) .cursor__dot {
+  background: radial-gradient(circle, #fff1cc 0%, #f0694f 52%, #b8321f 100%);
+  box-shadow: 0 0 6px 1px rgba(216, 64, 44, .85), 0 0 14px 3px rgba(217, 164, 65, .4);
+}
+html[data-realm="japanese"]:not(.ism-at-gate) .cursor.is-hover .cursor__ring {
+  border-color: var(--gold); box-shadow: 0 0 14px rgba(217, 164, 65, .5), inset 0 0 8px rgba(216, 64, 44, .2);
+}
+html[data-realm="japanese"]:not(.ism-at-gate) .cursor.is-label .cursor__ring,
+html[data-realm="japanese"]:not(.ism-at-gate) .cursor.is-portal .cursor__ring { background: rgba(243, 207, 126, .92); }
+
+/* ---- scenes 1-7: brighter, with drifting mist and gold ---- */
+html[data-realm="japanese"] .stage[data-key^="jp-"]:not([data-key="jp-yomi"]) .scrim {
+  background:
+    linear-gradient(180deg, rgba(20, 12, 8, .42) 0%, rgba(20, 12, 8, 0) 16%),
+    linear-gradient(0deg, rgba(20, 12, 8, .52) 0%, rgba(20, 12, 8, 0) 30%);
+}
+html[data-realm="japanese"] .stage[data-key^="jp-"]:not([data-key="jp-yomi"]) .vignette {
+  background: radial-gradient(125% 95% at 50% 50%, transparent 62%, rgba(24, 12, 6, .38) 100%);
+}
+html[data-realm="japanese"] .stage[data-key^="jp-"]:not([data-key="jp-yomi"]) .grain { opacity: .06; }
+html[data-realm="japanese"]:not(.ism-at-gate) .fog i {
+  background:
+    radial-gradient(42% 30% at 20% 72%, rgba(255, 244, 214, .34), transparent 70%),
+    radial-gradient(36% 28% at 78% 58%, rgba(255, 226, 160, .26), transparent 70%),
+    radial-gradient(52% 36% at 50% 96%, rgba(255, 250, 236, .38), transparent 70%);
+}
+html[data-realm="japanese"]:not(.ism-at-gate) .fog i:nth-child(3) {
+  background: radial-gradient(60% 40% at 60% 36%, rgba(255, 232, 178, .24), transparent 70%);
+}
+/* the only dark scene */
+html[data-realm="japanese"] .stage[data-key="jp-yomi"] .scrim { background: linear-gradient(180deg, rgba(5, 3, 4, .72) 0%, rgba(5, 3, 4, 0) 20%), linear-gradient(0deg, rgba(5, 3, 4, .88) 0%, rgba(5, 3, 4, 0) 36%); }
+html[data-realm="japanese"] .stage[data-key="jp-yomi"] .vignette { background: radial-gradient(120% 90% at 50% 50%, transparent 50%, rgba(0, 0, 0, .82) 100%); }
+
+/* ---- copy + title blocks ---- */
+html[data-realm="japanese"] .ch--jp .copy { max-width: min(640px, 52vw); }
+html[data-realm="japanese"] .title--jp { font-size: clamp(30px, 4vw, 62px); line-height: 1; overflow-wrap: normal; }
+html[data-realm="japanese"] .title--jp em {
+  background: linear-gradient(180deg, #ffe9a8 0%, var(--gold-hi) 35%, var(--gold) 70%, #a06a1a 100%);
+  -webkit-background-clip: text; background-clip: text;
+}
+html[data-realm="japanese"] .ch--jp .kicker span { border-right-color: rgba(217, 164, 65, .45); }
+html[data-realm="japanese"] .ch--jp .caption { max-width: 34ch; }
+/* bright scenes: a deeper smoky pool behind the copy, plus a hard shadow, so gold and bone text stay readable on sunlight */
+html[data-realm="japanese"] .ch--jp .copy::before { inset: -50px -76px; background: radial-gradient(closest-side, rgba(18, 9, 5, .76) 0%, rgba(18, 9, 5, .52) 62%, transparent 100%); }
+html[data-realm="japanese"] .ch--jp .title, html[data-realm="japanese"] .ch--jp .caption, html[data-realm="japanese"] .ch--jp .kicker { text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 3px 22px rgba(0, 0, 0, .85); }
+html[data-realm="japanese"] .ch--jp .kicker { color: #fff0cc; opacity: 1; }
+html[data-realm="japanese"] .ch--jp .kicker span { color: var(--gold-hi); }
+/* the gold gradient is clipped to the glyphs, so a text-shadow would show through them: use a drop-shadow on the whole word instead */
+html[data-realm="japanese"] .ch--jp .title em { text-shadow: none; filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .75)); }
+html[data-realm="japanese"] .stage[data-key="jp-yomi"] .ch--jp .copy::before { background: radial-gradient(closest-side, rgba(5, 3, 4, .6), transparent); }
+
+/* ---- the trial panels (the smoky D panels come from v2.css; only the border/trim warms up) ---- */
+html[data-realm="japanese"]:not(.ism-at-gate) .trial { border-color: rgba(217, 164, 65, .3); }
+html[data-realm="japanese"]:not(.ism-at-gate) .trial::before,
+html[data-realm="japanese"]:not(.ism-at-gate) .trial::after { border-color: var(--gold-hi); }
+html[data-realm="japanese"]:not(.ism-at-gate) .preview { border-color: rgba(217, 164, 65, .45); }
+html[data-realm="japanese"]:not(.ism-at-gate) .preview:hover { border-color: var(--gold-hi); background-color: rgba(217, 164, 65, .1); }
+html[data-realm="japanese"]:not(.ism-at-gate) .tracker__item { border-color: rgba(217, 164, 65, .2); }
+html[data-realm="japanese"]:not(.ism-at-gate) .tracker__item.is-done { border-color: rgba(217, 164, 65, .55); }
+html[data-realm="japanese"]:not(.ism-at-gate) .tracker__item.is-pulse { animation: jpPulse .9s var(--ease); }
+@keyframes jpPulse { 0% { box-shadow: 0 0 0 0 rgba(243, 207, 126, .7); } 100% { box-shadow: 0 0 0 16px rgba(243, 207, 126, 0); } }
+html[data-realm="japanese"] .trial.is-done { border-color: rgba(243, 207, 126, .62); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 0 42px -12px rgba(243, 207, 126, .55); }
+html[data-realm="japanese"] .trial--jp { width: 440px; max-width: calc(100vw - 2 * var(--pad)); }
+html[data-realm="japanese"] .trial--jp-left { left: var(--pad); right: auto; }
+html[data-realm="japanese"] .trial--jp-right { right: calc(var(--pad) + 206px); left: auto; } /* clear the depth readout */
+html[data-realm="japanese"] .trial--jp-yomi, html[data-realm="japanese"] .trial--jp-seal { width: 500px; }
+html[data-realm="japanese"] .trial--jp-storm { width: 470px; }
+html[data-realm="japanese"] .trial--jp .trial__label b { color: var(--gold-hi); }
+html[data-realm="japanese"] .trial--jp .inscription { min-height: 0; }
+html[data-realm="japanese"] .trial--jp .jp-hint { margin-top: 12px; }
+
+/* ---- shared controls ---- */
+.jp-row { display: flex; align-items: center; gap: 18px; }
+.jp-copy { min-width: 0; flex: 1 1 auto; }
+.jp-copy .trial__hint { margin-bottom: 8px; }
+.jp-copy .inscription--sm { margin-top: 8px; }
+.jp-icon { display: block; width: 44px; height: 44px; color: var(--gold-hi); overflow: visible; }
+.jp-icon .f { fill: currentColor; }
+.jp-icon .f:not([opacity]) { opacity: .92; }
+.jp-icon .s { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.jp-icon .s2 { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.jp-icon .fill-dark { fill: #1a0d06; stroke: #1a0d06; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.jp-main {
+  position: relative; flex: 0 0 auto; width: 92px; height: 92px; display: grid; place-items: center;
+  border-radius: 50%; color: var(--gold-hi); touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 50% 42%, rgba(217, 164, 65, .2), rgba(20, 10, 6, .4) 72%);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+}
+.jp-main:hover { transform: translateY(-2px); box-shadow: 0 0 26px -4px rgba(243, 207, 126, .6); }
+.jp-main.is-holding { transform: scale(.95); box-shadow: 0 0 34px -2px rgba(243, 207, 126, .8); touch-action: none; }
+.jp-main[aria-disabled="true"] { cursor: default; box-shadow: 0 0 30px -6px rgba(243, 207, 126, .55); }
+.jp-main .jp-icon { position: relative; z-index: 1; width: 46px; height: 46px; }
+.jp-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.jp-ring circle { fill: none; stroke: rgba(217, 164, 65, .28); stroke-width: 2.2; }
+.jp-ring .jp-ring__fill { stroke: var(--gold-hi); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 276.5; stroke-dashoffset: 276.5; filter: drop-shadow(0 0 5px rgba(243, 207, 126, .8)); transition: stroke-dashoffset .35s var(--ease); }
+.jp-main.is-holding .jp-ring__fill { transition: none; }
+#jpBladeBtn.is-drawn .jp-ring__fill { stroke: #e2553a; }
+#jpBladeBtn.is-drawn { color: #ffb29a; }
+#jpFoxBtn .jp-ring__fill { stroke: #ffae6a; }
+
+.jp-count { margin: 6px 0 6px; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--mist); }
+.jp-count b { font-family: var(--serif); font-size: 19px; letter-spacing: .04em; color: var(--gold-hi); margin-right: 2px; }
+.jp-pips { display: flex; gap: 8px; margin: 0 0 6px; }
+.jp-pips i { width: 10px; height: 10px; flex: none; transform: rotate(45deg); border: 1px solid rgba(217, 164, 65, .55); background: transparent; transition: background .35s, box-shadow .35s, transform .35s var(--ease); }
+.jp-pips i.is-on { background: var(--gold-hi); box-shadow: 0 0 10px var(--gold); transform: rotate(45deg) scale(1.1); }
+.jp-pips--heads i.is-on { background: #e2553a; border-color: #e2553a; box-shadow: 0 0 10px #b8321f; }
+.jp-pips--flame i { border-radius: 50% 50% 50% 0; }
+.jp-pips--flame i.is-on { background: #ffae6a; border-color: #ffae6a; box-shadow: 0 0 10px #ff8a3c; }
+
+.jp-steps { display: flex; gap: 14px; margin: 0 0 6px; padding: 0; list-style: none; }
+.jp-steps li { display: flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--mist); opacity: .62; transition: opacity .4s, color .4s; }
+.jp-steps li i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid rgba(217, 164, 65, .6); transition: background .4s, box-shadow .4s; }
+.jp-steps li.is-on { opacity: 1; color: var(--gold-hi); }
+.jp-steps li.is-on i { background: var(--gold-hi); box-shadow: 0 0 10px var(--gold); }
+
+/* II · the spear (vertical slider) */
+.jp-spear-ctl {
+  position: relative; flex: 0 0 auto; width: 84px; height: 164px; touch-action: none; cursor: ns-resize; border-radius: 3px; outline-offset: 4px;
+  background:
+    linear-gradient(180deg, transparent 0 62%, rgba(120, 170, 200, .28) 62% 100%),
+    radial-gradient(circle at 50% 50%, rgba(217, 164, 65, .1), transparent 70%);
+  border: 1px solid rgba(217, 164, 65, .3);
+}
+.jp-spear-ctl:focus-visible { outline: 1px solid var(--gold-hi); }
+.jp-spear-ctl__track { position: absolute; left: 50%; top: 6px; bottom: 6px; width: 2px; margin-left: -1px; background: rgba(217, 164, 65, .3); }
+.jp-spear-ctl__track i { position: absolute; left: 0; top: 0; width: 100%; height: 0; background: var(--gold-hi); box-shadow: 0 0 8px var(--gold); }
+.jp-spear-ctl__thumb { position: absolute; left: 50%; top: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; display: grid; place-items: center; pointer-events: none; transition: filter .3s; }
+.jp-spear-ctl__thumb .jp-icon { width: 52px; height: 52px; }
+.jp-spear-ctl.is-dipped .jp-spear-ctl__thumb { filter: drop-shadow(0 0 12px rgba(160, 215, 240, .95)); }
+.jp-spear-ctl.is-dragging { box-shadow: 0 0 30px -6px rgba(243, 207, 126, .6); }
+.jp-spear-ctl__tick { position: absolute; left: 6px; font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--mist); opacity: .7; }
+.jp-spear-ctl__tick--top { top: 5px; } .jp-spear-ctl__tick--bot { bottom: 5px; }
+
+/* III · mirror */
+#jpMirrorBtn.is-holding .jp-icon { animation: jpGlow .6s ease-in-out infinite alternate; }
+@keyframes jpGlow { from { filter: drop-shadow(0 0 3px rgba(255, 225, 130, .5)); } to { filter: drop-shadow(0 0 14px rgba(255, 225, 130, 1)); } }
+
+/* V · storm */
+.jp-duo { display: flex; gap: 12px; }
+.jp-pad {
+  flex: 1 1 0; display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 124px; padding: 14px 8px; color: var(--gold-hi);
+  border: 1px solid rgba(217, 164, 65, .32); background: rgba(10, 6, 4, .28); text-align: center;
+  transition: transform .3s var(--ease), border-color .3s, box-shadow .3s, opacity .3s;
+}
+.jp-pad:hover { transform: translateY(-2px); border-color: var(--gold-hi); }
+.jp-pad .jp-icon { width: 52px; height: 52px; }
+.jp-pad span { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--bone); }
+.jp-pad small { font-family: var(--serif); font-size: 15px; color: var(--gold-hi); letter-spacing: .08em; }
+.jp-pad.is-hit { animation: jpHit .5s var(--ease); }
+@keyframes jpHit { 0% { transform: scale(.94); box-shadow: 0 0 0 0 rgba(243, 207, 126, .75); } 100% { transform: none; box-shadow: 0 0 0 20px rgba(243, 207, 126, 0); } }
+.jp-pad[aria-disabled="true"] { opacity: .5; cursor: default; }
+#jpGale[aria-disabled="true"]:not(.is-hit) { opacity: .4; }
+
+/* VI · moon */
+.jp-moon-dial {
+  position: relative; flex: 0 0 auto; width: 190px; height: 104px; display: grid; place-items: center; touch-action: none; cursor: ew-resize; outline-offset: 3px;
+  --mv: 50;
+}
+.jp-moon-dial::before { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: linear-gradient(90deg, rgba(120, 140, 210, .2), rgba(243, 207, 126, .5)); }
+.jp-moon-dial::after { content: ""; position: absolute; bottom: 1px; left: calc(var(--mv) * 1%); width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: var(--gold-hi); box-shadow: 0 0 10px var(--gold); }
+.jp-moon-dial:focus-visible { outline: 1px solid var(--gold-hi); }
+.jp-moon-dial__orb { width: 88px; height: 88px; overflow: visible; filter: drop-shadow(0 0 16px rgba(170, 195, 255, .5)); }
+.jp-moon-dial__shadow { fill: #10172e; }
+.jp-moon-dial__lit { fill: #e4ebff; }
+.jp-moon-dial__rim { fill: none; stroke: rgba(200, 214, 255, .5); stroke-width: .8; }
+.jp-moon-dial.is-set .jp-moon-dial__orb { filter: drop-shadow(0 0 22px rgba(190, 210, 255, .95)); }
+.jp-moon-dial.is-dragging { cursor: grabbing; }
+.jp-phase { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--mist); }
+.jp-phase span { opacity: .45; transition: opacity .3s, color .3s; }
+.jp-phase span.is-on { opacity: 1; color: var(--gold-hi); }
+
+/* VIII · Yomi seal */
+.jp-seal-ctl { position: relative; }
+.jp-seal-lane {
+  position: relative; height: 92px; margin: 0 0 6px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(60, 16, 14, .2), rgba(20, 6, 6, .5));
+  border: 1px solid rgba(184, 50, 31, .45);
+}
+.jp-seal-lane::before { content: ""; position: absolute; left: 0; bottom: 8px; width: calc(var(--seal, 0) * 100%); height: 2px; background: #e2553a; box-shadow: 0 0 8px #b8321f; }
+.jp-seal-gap {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 104px; display: grid; place-items: center; text-align: center; padding: 0 6px;
+  font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase; color: #ffb29a;
+  background: repeating-linear-gradient(135deg, rgba(184, 50, 31, .3) 0 6px, rgba(5, 3, 4, .7) 6px 12px); border-left: 1px dashed rgba(226, 85, 58, .8);
+}
+.jp-boulder {
+  position: absolute; left: 3px; top: 50%; width: 76px; height: 76px; margin-top: -38px; display: grid; place-items: center; touch-action: none; cursor: grab; color: #d7c4a4;
+  will-change: transform; outline-offset: 3px;
+}
+.jp-boulder .jp-icon { width: 72px; height: 72px; }
+.jp-boulder.is-dragging { cursor: grabbing; filter: drop-shadow(0 0 14px rgba(226, 85, 58, .7)); }
+.jp-boulder:focus-visible { outline: 1px solid var(--gold-hi); }
+.jp-boulder.is-sealed { filter: drop-shadow(0 0 18px rgba(226, 85, 58, .9)); cursor: default; }
+.jp-seal-lane.is-sealed { border-color: #e2553a; }
+.jp-seal-lane.is-sealed .jp-seal-gap { background: rgba(120, 20, 14, .7); color: #fff1e4; }
+
+/* ---- Episode reel: clearly-marked placeholders ---- */
+.ep--soon { border-style: dashed; border-color: rgba(217, 164, 65, .55); }
+.ep--soon img { filter: saturate(.55) brightness(.62); }
+.ep--soon .ep__soon {
+  position: absolute; top: 10px; left: 10px; z-index: 3; padding: 5px 10px 4px; font-size: 9px; font-weight: 700; letter-spacing: .26em; text-transform: uppercase;
+  color: #fff3dc; background: #b8321f; border: 1px solid #f3cf7e; box-shadow: 0 2px 12px rgba(0, 0, 0, .5);
+}
+.ep--soon:hover { border-color: var(--gold-hi); }
+.ep--soon .ep__myth { color: var(--gold-hi); }
+.reel__head .reel__follow--yt { margin-left: -4px; }
+html[data-realm="japanese"] .reel__head { flex-wrap: wrap; justify-content: flex-start; }
+html[data-realm="japanese"] .reel__head .reel__title { margin-right: auto; }
+html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(24px, min(4.4vw, 7.2vh), 70px); }
+@media (min-width: 721px) and (max-height: 940px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(24px, min(3.8vw, 7.2vh), 58px); } }
+@media (max-width: 720px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(22px, 7vw, 28px); } }
+html[data-realm="japanese"] .legend li:first-child i { background: var(--gold-hi); }
+html[data-realm="japanese"] .legend li:nth-child(2) i { background: #d8402c; }
+
+/* ---- the red thread: web nodes get a warm rim ---- */
+html[data-realm="japanese"] .wnode__halo { box-shadow: 0 0 22px rgba(217, 164, 65, .45); }
+
+/* ---- depth gauge readout: long place names ---- */
+html[data-realm="japanese"] .rail__ro-lab { white-space: nowrap; }
+
+/* ---- responsive ---- */
+@media (max-width: 1200px) {
+  html[data-realm="japanese"] .trial--jp { width: 400px; }
+  html[data-realm="japanese"] .trial--jp-storm { width: 430px; }
+  html[data-realm="japanese"] .jp-main { width: 80px; height: 80px; }
+  html[data-realm="japanese"] .jp-moon-dial { width: 160px; }
+  html[data-realm="japanese"] .trial--jp-seal { width: 440px; }
+}
+@media (min-width: 721px) and (max-width: 1060px) {
+  html[data-realm="japanese"] .trial--jp-right { right: calc(var(--pad) + 206px); }   /* still clear of the depth readout */
+}
+@media (max-width: 1060px) {
+  html[data-realm="japanese"] .ch--jp .copy { max-width: min(560px, 62vw); }
+}
+@media (max-width: 720px) {
+  html[data-realm="japanese"] .trial--jp-right { right: var(--pad); }
+  html[data-realm="japanese"] .title--jp { font-size: clamp(27px, 8.2vw, 37px); }
+  html[data-realm="japanese"] .ch--jp .copy { max-width: none; }
+  html[data-realm="japanese"] .ch--jp .caption { max-width: 32ch; }
+  html[data-realm="japanese"] .trial--jp, html[data-realm="japanese"] .trial--jp-seal, html[data-realm="japanese"] .trial--jp-storm { width: auto; }
+  .jp-row { gap: 12px; }
+  .jp-main { width: 68px; height: 68px; }
+  .jp-main .jp-icon { width: 34px; height: 34px; }
+  .jp-icon { width: 36px; height: 36px; }
+  .jp-spear-ctl { width: 64px; height: 118px; }
+  .jp-spear-ctl__thumb, .jp-spear-ctl__thumb .jp-icon { width: 42px; height: 42px; margin: 0; }
+  .jp-spear-ctl__thumb { margin: -21px 0 0 -21px; }
+  .jp-spear-ctl__tick { display: none; }
+  .jp-pad { min-height: 84px; padding: 8px 6px; gap: 3px; }
+  .jp-pad .jp-icon { width: 34px; height: 34px; }
+  .jp-pad span { font-size: 9px; letter-spacing: .12em; }
+  .jp-moon-dial { width: 120px; height: 84px; }
+  .jp-moon-dial__orb { width: 68px; height: 68px; }
+  .jp-seal-lane { height: 72px; }
+  .jp-boulder { width: 60px; height: 60px; margin-top: -30px; }
+  .jp-boulder .jp-icon { width: 56px; height: 56px; }
+  .jp-seal-gap { width: 78px; font-size: 7.5px; letter-spacing: .14em; }
+  .jp-count { font-size: 9.5px; margin: 3px 0; }
+  .jp-count b { font-size: 16px; }
+  .jp-pips { gap: 6px; margin-bottom: 3px; }
+  .jp-steps { gap: 8px; }
+  .jp-steps li { font-size: 9px; letter-spacing: .1em; gap: 5px; }
+  .jp-phase { font-size: 8.5px; letter-spacing: .1em; gap: 2px 8px; }
+  html[data-realm="japanese"] .trial--jp .inscription { font-size: 12px; }
+  html[data-realm="japanese"] .tracker__n { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-realm="japanese"] .jp-pad.is-hit, #jpMirrorBtn.is-holding .jp-icon, html[data-realm="japanese"] .tracker__item.is-pulse { animation: none; }
+  .jp-ring .jp-ring__fill, .jp-pips i { transition: none; }
+}

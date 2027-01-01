@@ -6,7 +6,7 @@
 'use strict';
 
 var PREFIX = 'ism-assets-';
-var CACHE = PREFIX + (new URL(self.location.href).searchParams.get('v') || 'dev');
+var CACHE = PREFIX + 'r4-' + (new URL(self.location.href).searchParams.get('v') || 'dev');
 var SCOPE_PATH = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', function () { self.skipWaiting(); });
@@ -72,7 +72,29 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf(SCOPE_PATH) !== 0) return;
   var rel = url.pathname.slice(SCOPE_PATH.length);
-  // Only media the manifest covers; page code and the manifest itself always go to the network/HTTP cache.
+  var isCode = req.mode === 'navigate' || rel === '' || /\.(?:html|js|css|json)$/i.test(rel);
+  // Everything under assets remains cache-first, including any bundled asset scripts.
+  if (rel.indexOf('assets/') === 0) isCode = false;
+  if (isCode && req.method === 'GET') {
+    event.respondWith((async function () {
+      var cache = await caches.open(CACHE);
+      try {
+        var res = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (res && res.ok && res.type !== 'opaque') {
+          var copy = res.clone();
+          event.waitUntil(cache.put(req.url, copy).catch(function () {}));
+        }
+        return res;
+      } catch (err) {
+        var hit = await cache.match(req.url, { ignoreVary: true });
+        if (!hit) hit = await cache.match(req.url, { ignoreSearch: true, ignoreVary: true });
+        if (hit) return hit;
+        throw err;
+      }
+    })());
+    return;
+  }
+  // Media covered by the manifest stays cache-first.
   if (rel.indexOf('assets/') !== 0 && !/^favicon\.(png|ico)$/.test(rel) && rel !== 'apple-touch-icon.png') return;
   event.respondWith(fromCache(req).catch(function () { return fetch(req); }));
 });

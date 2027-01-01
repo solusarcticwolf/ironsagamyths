@@ -1,7 +1,7 @@
 /* =========================================================================
    IRON SAGA MYTHS — Round 4: "Trials of Olympus" (Greek edition)
    Realm Gate → Zeus (sky) → Athena (earth) → Poseidon (under the sea) → Medusa (the cave at the
-   edge of the world) → the Frozen Threshold (the Wendigo) → Styx → Cerberus → Hades → the thread web.
+   edge of the world) → the Crossroads (Hecate) → Styx → Cerberus → Hades → the thread web.
    Chapter-specific behaviour is keyed by chapter KEY (CI.styx, isCh(ci,'poseidon') …), never by a
    bare index, so reordering CHAPTERS can't silently move a feature onto the wrong scene.
    Classic script (no ES modules) — runs from file:// with zero server.
@@ -37,8 +37,13 @@
   // Chapter lengths (relative units). Each trial keeps the same scroll length it had before the
   // Wendigo chapter was added: the track grew (22000px → 24400px) instead of the chapters shrinking.
   //              gate  zeus   athe   pose   medu   wend   styx   cerb   hades web
-  var SPANS = [0.05, 0.115, 0.115, 0.115, 0.115, 0.115, 0.115, 0.115, 0.12, 0.14];
-  var SPAN_SUM = SPANS.reduce(function (a, b) { return a + b; }, 0); // 1.115
+  // The web (finale) chapter is only 0.05 now: it draws itself over time, not by scroll. .track in styles.css
+  // is 22431px = 1.025 × (24400 / 1.115), so every earlier chapter keeps its scroll length in px.
+  // The realm this page was booted into (realms-data.js + realm-boot.js). Greek's numbers below are the original ones, verbatim.
+  var RLM = window.ISM_REALM || (window.ISM_REALMS && window.ISM_REALMS.greek);
+  var IS_GREEK = RLM.id === 'greek';
+  var SPANS = RLM.spans;
+  var SPAN_SUM = SPANS.reduce(function (a, b) { return a + b; }, 0); // 1.025
   var BOUNDS = [0];
   SPANS.forEach(function (sp, i) { BOUNDS.push(i === SPANS.length - 1 ? 1 : BOUNDS[i] + sp / SPAN_SUM); });
   var NCH = SPANS.length;                // 10
@@ -47,37 +52,21 @@
   var GATE_FRAMES = 60;                 // the old gate sequence (assets/seq/realm-gate): fallback keyframes only
   var OLD_LAST = 59;                    // old 60-frame index units (HEAD_KF table, gate push-in)
 
-  var CHAPTERS = [
-    { key: 'gate', name: 'The Realm Gate', seq: 'realm-gate', still: 'realm-gate', focal: 0.5, alt: null },
-    { key: 'zeus', name: 'Storm-wrecked Olympus', seq: 'zeus', still: 'zeus', focal: 0.46, alt: 2917 },
-    { key: 'athena', name: 'The Ruined Temple', seq: 'athena', still: 'athena', focal: 0.5, alt: 156 },
-    { key: 'poseidon', name: 'The Drowned Sea', seq: 'poseidon', still: 'poseidon', focal: 0.5, alt: 0 },
-    { key: 'medusa', name: 'The Petrified Temple', seq: 'medusa', still: 'medusa', focal: 0.53, alt: -40 },
-    { key: 'wendigo', name: 'The Frozen Threshold', seq: 'wendigo', still: 'wendigo', focal: 0.47, alt: -600 },
-    { key: 'styx', name: 'River Styx', seq: 'styx', still: 'styx', focal: 0.42, alt: -1200 },
-    { key: 'cerberus', name: 'Gates of Tartarus', seq: 'cerberus', still: 'cerberus', focal: 0.5, alt: -3400 },
-    { key: 'hades', name: 'Throne of Hades', seq: 'hades', still: 'hades', focal: 0.55, alt: -9000 },
-    { key: 'web', name: 'The Thread Web', seq: null, still: null, focal: 0.5, alt: null }
-  ];
+  var CHAPTERS = RLM.chapters;
   // chapter key → index. Everything chapter-specific goes through this.
   var CI = {};
   CHAPTERS.forEach(function (ch, i) { CI[ch.key] = i; });
   var isCh = function (ci, key) { return ci === CI[key]; };
   var keyOf = function (ci) { return CHAPTERS[ci] ? CHAPTERS[ci].key : ''; };
-  var LAST_SEQ = CI.hades;               // last chapter with a frame sequence
+  // structural roles: where the engine's fixed beats sit in this realm's journey (Greek: zeus … hades)
+  var ROLE = RLM.roles;
+  var CI_FIRST = CI[ROLE.first], CI_LAST = CI[ROLE.last], CI_FIN = CI[ROLE.finStart], CI_STICK = CI[ROLE.stickReset];
+  var CI_FOGA = CI[ROLE.fogA], CI_FOGB = CI[ROLE.fogB], HUB = ROLE.hub;
+  var LAST_SEQ = CI_LAST;               // last chapter with a frame sequence
   var PULL_END = BOUNDS[CI.web] + 0.045 / SPAN_SUM; // camera pull-back from the throne into the web
 
-  var EPISODES = {
-    zeus: { who: 'Zeus', title: 'The Storm King', myth: 'Greek · Zeus, lord of Olympus', video: 'assets/video/zeus-olympus-desktop.mp4', poster: 'assets/desktop/scene-zeus.webp', preview: true },
-    athena: { who: 'Athena', title: "Athena's Aegis", myth: 'Greek · Athena, the grey-eyed', video: 'assets/video/athena-temple-desktop.mp4', poster: 'assets/desktop/scene-athena.webp', preview: true },
-    poseidon: { who: 'Poseidon', title: 'The Drowned Sea', myth: 'Greek · Poseidon, the earth-shaker', video: 'assets/video/poseidon-sea-desktop.mp4', poster: 'assets/desktop/scene-poseidon.webp', preview: true },
-    medusa: { who: 'Medusa', title: "The Gorgon's Gaze", myth: 'Greek · Medusa, the cursed', video: 'assets/video/medusa-temple-desktop.mp4', poster: 'assets/desktop/scene-medusa.webp', preview: true },
-    wendigo: { who: 'Wendigo', title: 'The Frozen Threshold', myth: 'The Descent · The hunger between the worlds', video: 'assets/video/wendigo-desktop.mp4', poster: 'assets/desktop/scene-wendigo.webp', preview: true },
-    styx: { who: 'Charon', title: "Charon's Toll", myth: 'Greek · The ferryman of the dead', video: 'assets/video/styx-desktop.mp4', poster: 'assets/desktop/scene-styx.webp' },
-    cerberus: { who: 'Cerberus', title: 'The Hound of Hades', myth: 'Greek · Warden of the gate', video: 'assets/video/cerberus-desktop.mp4', poster: 'assets/desktop/scene-cerberus.webp' },
-    hades: { who: 'Hades', title: 'The Unseen King', myth: 'Greek · Lord of the underworld', video: 'assets/video/hades-desktop.mp4', poster: 'assets/desktop/scene-hades.webp' }
-  };
-  var EP_ORDER = ['zeus', 'athena', 'poseidon', 'medusa', 'wendigo', 'styx', 'cerberus', 'hades'];
+  var EPISODES = RLM.episodes;
+  var EP_ORDER = RLM.epOrder;
 
   var HOUND = {
     honey: {
@@ -109,21 +98,10 @@
     avert: { label: 'Averted', grade: '#c07a2a', gradeA: .4, track: '#e0a050', inscription: 'You look away, as Perseus did. Her hiss follows you through the dark, but your eyes are still your own.' }
   };
 
-  var BASE_GRADE_BY_KEY = {
-    gate: { c: '#6c7a8c', a: .22 },     // cold slate
-    zeus: { c: '#8aa4c8', a: .28 },     // storm blue
-    athena: { c: '#c89b52', a: .28 },   // gold
-    poseidon: { c: '#2f6f86', a: .30 }, // deep teal
-    medusa: { c: '#b08a4a', a: .26 },   // tarnished amber
-    wendigo: { c: '#7ea6d6', a: .36 },  // glacial blue
-    styx: { c: '#2d6a68', a: .26 },     // dim teal
-    cerberus: { c: '#e05a2b', a: .32 }, // ember
-    hades: { c: '#e05a2b', a: .34 },    // ember
-    web: { c: '#c89b52', a: .30 }       // gold
-  };
+  var BASE_GRADE_BY_KEY = RLM.baseGrade;
   var BASE_GRADE = CHAPTERS.map(function (ch) { return BASE_GRADE_BY_KEY[ch.key]; });
 
-  var state = { zeus: null, sea: null, aegis: null, gaze: null, frost: null, obol: false, hound: null };
+  var state = { zeus: null, sea: null, aegis: null, gaze: null, hecate: null, obol: false, hound: null };
 
   /* ------------------------------------------------------------------ *
    * DOM
@@ -143,8 +121,8 @@
   var flashEl = $('#flash');
   var tideEl = $('#tide');
   var petrifyEl = $('#petrify');
-  var chEls = $$('.ch');
-  var railDots = $$('.rail__dot');
+  var chEls = $$('#stage .ch');           // (a realm's parked, inactive sections live outside #stage)
+  var railDots = $$('#stage .rail__dot');
   var hudNum = $('#hudNum'), hudName = $('#hudName'), hudDepth = $('#hudDepth');
   var progressBar = $('#progressBar');
   var skipBtn = $('#skipBtn');
@@ -191,6 +169,7 @@
   };
 
   var queue = [];
+  var imgLoadWindow = null;   // frames worth loading around the current position and jump destination
   var inflight = 0;
   var MAX_INFLIGHT = 6;
   var needsRender = true;
@@ -217,12 +196,14 @@
   function pump() {
     while (inflight < MAX_INFLIGHT && queue.length) {
       var job = queue.shift();
+      // skip chapter prefetch jobs that the scroll has already left behind
+      if (booted && imgLoadWindow && job[0] !== 'realm-gate' && !imgLoadWindow['f|' + job[0] + '|' + job[1]]) continue;
       if (!SEQS[job[0]].req[job[1]]) requestFrame(job[0], job[1]);
     }
   }
   // loads a window of frames (not the whole chapter: 240 <img>s × 8 chapters would sit in memory);
   // planDecode() then keeps the frames around the scroll position coming
-  var LOAD_AHEAD = 100, LOAD_BEHIND = 30;
+  var LOAD_AHEAD = 24, LOAD_BEHIND = 6;   // compressed frames are already stored in the browser cache after the initial load
   function enqueueChapter(ci, centerFrame, front) {
     var ch = CHAPTERS[ci];
     if (!ch || !ch.seq || ch.seq === 'realm-gate') return;   // the gate is a video now (frame 0 loads at boot)
@@ -247,13 +228,14 @@
     if (ch && ch.seq && !SEQS[ch.seq].req[0]) queue.push([ch.seq, 0]);
   }
   // nearest *decoded* frame (ImageBitmap) — the renderer never draws an <img> sequence frame
+  function validBm(bm) { return !!(bm && bm.width > 1 && bm.height > 1); }
   function nearestBmIdx(name, i) {
     var s = SEQS[name];
     if (!s) return -1;
-    if (s.bm[i]) return i;
+    if (validBm(s.bm[i])) return i;
     for (var d = 1; d < s.n; d++) {
-      if (i - d >= 0 && s.bm[i - d]) return i - d;
-      if (i + d < s.n && s.bm[i + d]) return i + d;
+      if (i - d >= 0 && validBm(s.bm[i - d])) return i - d;
+      if (i + d < s.n && validBm(s.bm[i + d])) return i + d;
     }
     return -1;
   }
@@ -277,17 +259,24 @@
     img.src = key.indexOf('/') >= 0 ? key : 'assets/desktop/scene-' + key + '.webp';
     return null;
   }
-  var FATES_BG = 'assets/desktop/weavers-fates-bg.webp';
+  var FATES_BG = RLM.finaleBg || 'assets/desktop/weavers-fates-bg.webp';
   var finaleRequested = false;
   function loadFinaleAssets() {
     if (finaleRequested) return;
     finaleRequested = true;
     still(FATES_BG);
-    WEB_NODES.forEach(function (n) { still(n.still, function (img) { if (img) paintMedallion(n, img); }); });
+    WEB_NODES.forEach(function (n) { loadMedallion(n); });
   }
 
   // decoded still (ImageBitmap) if ready; null otherwise (and it gets queued by planDecode)
   function stillBm(key) { var r = STILLS[key]; return r && r.bm || null; }
+  // a fallback still was needed but isn't decoded yet: decode it next (never draw the raw <img>)
+  function wantStill(key) {
+    var k = 's|' + key;
+    still(key);
+    if (!decKeep[k]) { decKeep[k] = 1; decWant.unshift(k); }
+    kickDecode();
+  }
 
   /* ------------------------------------------------------------------ *
    * Decoded-bitmap cache.
@@ -299,14 +288,15 @@
    * (On file:// we can't fetch bytes, so createImageBitmap(<img>) is the only decode path, and it runs
    * on the main thread: scheduling it between frames is what keeps it off the critical path.)
    * ------------------------------------------------------------------ */
-  // Frames are 4x denser along the scroll now (240 per chapter, 1600x900 ≈ 5.8 MB each as a bitmap), so the
-  // windows are ~2x wider in frames than before but cover ~half the scroll distance: steady state is
-  // DEC_AHEAD + KEEP_BEHIND ≈ 80 live bitmaps (~470 MB), worst case (direction flip) KEEP_AHEAD + KEEP_BEHIND = 92.
-  var DEC_AHEAD = 60, DEC_BEHIND = 12;   // decode window (frames, along the journey, in scroll direction)
-  var KEEP_AHEAD = 72, KEEP_BEHIND = 20; // keep window (hysteresis)
-  var IMG_AHEAD = 130, IMG_BEHIND = 50;  // loaded <img> elements outside this window (and not decoded) are released
+  // Memory cap: 1600x900 ≈ 5.8 MB per decoded bitmap. The old 60/72-frame windows held ~80-92 bitmaps (~0.5 GB) and
+  // crashed tabs (phones / Safari). Now: decode window 16 ahead + 4 behind, keep window 20 ahead + 6 behind
+  // => <= 27 frame bitmaps + 2 stills + 1 gate anchor ≈ 30 live bitmaps (~170 MB) in steady state, also on a direction flip.
+  var DEC_AHEAD = 10, DEC_BEHIND = 3;    // decode window (frames, along the journey, in scroll direction)
+  var KEEP_AHEAD = 12, KEEP_BEHIND = 4;  // keep window (hysteresis)
+  var JUMP_AHEAD = 8, JUMP_BEHIND = 2;  // window decoded around a chapter-jump destination
+  var IMG_AHEAD = 16, IMG_BEHIND = 6;   // was 130/50: loaded <img>s keep ~5.8 MB of decoded pixels each in Chrome's image cache  // loaded <img> elements outside this window (and not decoded) are released
   var decWant = [], decKeep = {}, decPending = {}, decLive = {};
-  var decTimer = 0, lastDecT = 0, lastMoveT = 0, decSig = '', decDir = 1, decTargetP = null;
+  var decTimer = 0, lastDecT = 0, lastMoveT = 0, decSig = '', decDir = 1, decTargetP = null, finStick = false, settledStick = false;
   var GATE_ANCHORS = [0];          // the only old gate frame kept decoded: the fallback when the video can't play
   var decCount = 0, decMs = 0;
   function jobSrc(key) {
@@ -329,12 +319,25 @@
     decLive[key] = 1;
     needsRender = true;
   }
+  // Release the image pixels without removing src: removing it makes Chrome create broken-image
+  // fallback DOM, and those discarded image elements accumulated on every scroll pass.
+  var lastGood = {};  // last decoded frame actually drawn by each nearby chapter
+  var EMPTY_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
+  function releaseImg(sq, fi) {
+    var im = sq.imgs[fi];
+    if (im) { im.onload = im.onerror = null; im.src = EMPTY_IMG; }
+    sq.imgs[fi] = undefined; sq.ok[fi] = false; sq.req[fi] = undefined;
+  }
+  // frames that finish loading after the scroll has moved on (planDecode only runs when the position
+  // changes) would otherwise stay decoded until the next move: sweep them out while idle too
+  setInterval(function () { if (booted) planDecode(smoothP === null ? getProgress() : smoothP, true); }, 700);
+
   function jobDrop(key) {
     var a = key.split('|'), bm;
     if (a[0] === 'f') {
       var sq = SEQS[a[1]], fi = +a[2];
       bm = sq.bm[fi]; sq.bm[fi] = undefined;
-      if (a[1] !== 'realm-gate' && sq.ok[fi]) { sq.imgs[fi] = undefined; sq.ok[fi] = false; sq.req[fi] = undefined; } // release the <img> too; it reloads from cache if needed again
+      if (a[1] !== 'realm-gate' && sq.ok[fi]) releaseImg(sq, fi); // release the <img> too; it reloads from cache if needed again
     }
     else { bm = STILLS[a[1]] && STILLS[a[1]].bm; if (bm) STILLS[a[1]].bm = null; }
     if (bm && bm.close) bm.close();
@@ -357,49 +360,126 @@
       if (d && d <= behind && b >= 0 && b <= G_MAX) { var kb = gKey(b); if (!set[kb]) { set[kb] = 1; out.push(kb); } }
     }
   }
+  function isGateKey(k) { return k.indexOf('f|realm-gate|') === 0 || k === 's|realm-gate'; }
+  function journeyOn() { return journeyWarm || !!window.ISM_DIRECT; }
   function planDecode(p, force) {
     var target = getProgress();
     if (Math.abs(target - p) > 0.0004) decDir = target > p ? 1 : -1;
     if (decTargetP !== null && Math.abs(p - decTargetP) < 0.004) decTargetP = null;
     var ci = chapterAt(p);
     var G = journeyG(p);
-    var zeusL = range(p, BOUNDS[CI.zeus], BOUNDS[CI.zeus + 1]);
+    var zeusL = range(p, BOUNDS[CI_FIRST], BOUNDS[CI_FIRST + 1]);
     var gateOn = gate.locked || gate.entering || gate.pendingLock || p < BOUNDS[1] + WIPE ||
-      (isCh(ci, 'zeus') && decDir < 0 && zeusL < 0.5) || (decTargetP !== null && decTargetP < BOUNDS[1]);
-    var fin = ci >= CI.cerberus || (decTargetP !== null && decTargetP > BOUNDS[CI.cerberus]);
-    var sig = Math.round(G) + ':' + decDir + ':' + gateOn + ':' + fin + ':' + (decTargetP === null ? '' : decTargetP.toFixed(3));
+      (ci === CI_FIRST && decDir < 0 && zeusL < 0.5) || (decTargetP !== null && decTargetP < BOUNDS[1]);
+    // Hysteresis (crash fix): these flags used to flip back and forth on a slow scroll around the
+    // Hades → finale boundary, closing and re-decoding the 2560px stills and the last Hades frames each time.
+    var fin = ci >= CI_FIN || (decTargetP !== null && decTargetP > BOUNDS[CI_FIN]);
+    if (fin) finStick = true; else if (ci < CI_STICK) finStick = false;
+    fin = fin || finStick;
+    if (ci === CI.web && p >= PULL_END - 0.00001 && decDir > 0) settledStick = true;
+    else if (ci !== CI.web || p < PULL_END - 0.004) settledStick = false;
+    var settledFinale = settledStick;
+    // The wipe begins half a wipe before the chapter boundary and ends half a wipe after it.
+    // Both scenes are visible throughout, at their own frame positions, so decode both independently.
+    var overlap = [], overlapNow = [];
+    function overlapAdd(c, i, priority) {
+      if (c < 1 || c > LAST_SEQ) return;
+      var name = CHAPTERS[c].seq;
+      i = clamp(i, 0, FRAMES - 1);
+      var k = 'f|' + name + '|' + i;
+      if (overlap.indexOf(k) < 0) overlap.push(k);
+      if (priority && overlapNow.indexOf(k) < 0) overlapNow.push(k);
+    }
+    if (!settledFinale) {
+      for (var bc = 1; bc < CI.web; bc++) {
+        var dist = p - BOUNDS[bc];
+        if (dist < -WIPE * 1.65 || dist > WIPE * .85) continue;
+        var activeWipe = dist >= -WIPE / 2 && dist < WIPE / 2;
+        var aheadDist = dist < 0;
+        if (aheadDist) {
+          // Preload the incoming scene well before its wipe starts.
+          overlapAdd(bc, 0, activeWipe);
+          overlapAdd(bc, 1, false);
+        }
+        if (activeWipe) {
+          var inc = Math.floor(chapterFrame(bc, p) * (FRAMES - 1));
+          for (var oi = 0; oi <= 3; oi++) overlapAdd(bc, inc + oi * decDir, oi === 0);
+          if (bc > 1) {
+            var out = Math.floor(chapterFrame(bc - 1, p) * (FRAMES - 1));
+            for (var oo = 0; oo <= 3; oo++) overlapAdd(bc - 1, out + oo * decDir, oo === 0);
+          }
+        }
+        if (!aheadDist && bc > 1 && (decDir < 0 || activeWipe)) {
+          var back = Math.floor(chapterFrame(bc - 1, BOUNDS[bc] + WIPE / 2) * (FRAMES - 1));
+          overlapAdd(bc - 1, back, false);
+          overlapAdd(bc - 1, back - 1, false);
+        }
+      }
+    }
+    var sig = Math.round(G) + ':' + decDir + ':' + gateOn + ':' + fin + ':' + settledFinale + ':' + (decTargetP === null ? '' : decTargetP.toFixed(3)) + ':' + overlap.join(',');
     if (sig === decSig && !force) return;
     decSig = sig;
     var want = [], wset = {}, keep = {};
     var near = [], nset = {};
-    windowKeys(G, decDir, DEC_AHEAD, DEC_BEHIND, near, nset);
+    if (settledFinale) {
+      // Keep only the last backdrop frame as a fallback for scrolling back.
+      var lastF = gKey(G_MAX); nset[lastF] = 1; near.push(lastF);
+    } else windowKeys(G, decDir, DEC_AHEAD, DEC_BEHIND, near, nset);
     // first a few frames right here, then the jump destination, then the rest of the window
     var head = gateOn ? (ci === 0 ? 24 : DEC_AHEAD) : 12;
     near.slice(0, head).forEach(function (k) { if (!wset[k]) { wset[k] = 1; want.push(k); } });
     if (decTargetP !== null) {
       var tw = [], ts = {};
-      windowKeys(journeyG(decTargetP), 1, 40, 12, tw, ts);
+      windowKeys(journeyG(decTargetP), 1, JUMP_AHEAD, JUMP_BEHIND, tw, ts);
       tw.forEach(function (k) { if (!wset[k]) { wset[k] = 1; want.push(k); } });
     }
+    // Overlapping scenes get priority over look-ahead frames the viewer won't see yet.
+    var extra = overlap.filter(function (k) { return !wset[k]; });
+    extra.forEach(function (k) { wset[k] = 1; });
+    var currentKey = (ci >= 1 && ci <= LAST_SEQ) ? gKey(Math.min(G_MAX, Math.round(G))) : null;
+    var insertAt = 0;
+    if (currentKey && want.indexOf(currentKey) >= 0) insertAt = Math.min(2, want.length);
+    if (decTargetP !== null && Math.abs(decTargetP - p) > .004) insertAt = want.length;
+    want.splice.apply(want, [insertAt, 0].concat(extra));
+    if (overlapNow.length && decTargetP === null) {
+      var front = overlapNow.slice();
+      want = front.concat(want.filter(function (k) { return front.indexOf(k) < 0; }));
+    }
     if (ci > 0) near.slice(head).forEach(function (k) { if (!wset[k]) { wset[k] = 1; want.push(k); } });
-    if (fin) ['s|' + FATES_BG, 's|hades'].forEach(function (k) { if (!wset[k]) { wset[k] = 1; want.push(k); } });
+    if (fin) (ci >= CI_LAST || (decTargetP !== null && decTargetP >= BOUNDS[CI_LAST]) ? ['s|' + FATES_BG, 's|' + HUB] : ['s|' + FATES_BG]).forEach(function (k) { if (!wset[k]) { wset[k] = 1; want.push(k); } });
     // a few gate keyframes stay decoded for good, so returning to the gate never falls back to a lazily-decoded <img>
     GATE_ANCHORS.forEach(function (i) { var k = 'f|realm-gate|' + i; if (!wset[k]) { wset[k] = 1; want.push(k); } });
+    // until a realm has been chosen (warmJourney) the gate loads nothing of any journey: only its own anchor frame
+    var jOn = journeyOn();
+    if (!jOn) want = want.filter(isGateKey);
     want.forEach(function (k) { keep[k] = 1; });
     var kw = [], ks = {};
     windowKeys(G, decDir, KEEP_AHEAD, KEEP_BEHIND, kw, ks);
+    if (!jOn) { kw = kw.filter(isGateKey); ks = {}; }
+    if (settledFinale && decTargetP === null) { kw = [gKey(G_MAX)]; ks = {}; ks[kw[0]] = 1; }
     kw.forEach(function (k) { keep[k] = 1; });
+    // Retain only the last good bitmap of each visible or adjacent chapter. No extra canvas allocations.
+    Object.keys(lastGood).forEach(function (name) {
+      var idx = -1;
+      for (var z = 1; z <= LAST_SEQ; z++) if (CHAPTERS[z].seq === name) idx = z;
+      if (!settledFinale && idx > 0 && Math.abs(idx - ci) <= 1 && jobHas(lastGood[name])) keep[lastGood[name]] = 1;
+      else delete lastGood[name];
+    });
     decWant = want; decKeep = keep;
     Object.keys(decLive).forEach(function (k) { if (!keep[k]) jobDrop(k); });
     // release loaded-but-undecoded <img>s that are far from where we are (bounded <img> memory)
     var iw = [], isx = {};
     windowKeys(G, decDir, IMG_AHEAD, IMG_BEHIND, iw, isx);
-    if (decTargetP !== null) windowKeys(journeyG(decTargetP), 1, 60, 20, iw, isx);
+    if (decTargetP !== null) windowKeys(journeyG(decTargetP), 1, 16, 4, iw, isx);
+    if (!jOn) iw = iw.filter(isGateKey);
+    imgLoadWindow = {};
+    iw.forEach(function (k) { imgLoadWindow[k] = 1; });
+    want.forEach(function (k) { imgLoadWindow[k] = 1; });
     for (var ci2 = 1; ci2 <= LAST_SEQ; ci2++) {
       var sq = SEQS[CHAPTERS[ci2].seq], nm = CHAPTERS[ci2].seq;
       for (var fi = 0; fi < sq.n; fi++) {
         if (sq.ok[fi] && !sq.bm[fi] && !decPending['f|' + nm + '|' + fi] && !isx['f|' + nm + '|' + fi] && !keep['f|' + nm + '|' + fi]) {
-          sq.imgs[fi] = undefined; sq.ok[fi] = false; sq.req[fi] = undefined;
+          releaseImg(sq, fi);
         }
       }
     }
@@ -429,15 +509,15 @@
       decPending[key] = 1;
       lastDecT = now;
       decCount++;
-      (function (key) {
+      (function (key, source, sourceURL) {
         var t0 = performance.now();
-        createImageBitmap(img).then(function (bm) {
+        createImageBitmap(source).then(function (bm) {
           delete decPending[key];
           decMs = decMs * 0.9 + (performance.now() - t0) * 0.1;
-          if (decKeep[key] && !jobHas(key)) jobStore(key, bm); else bm.close();
+          if (decKeep[key] && !jobHas(key) && validBm(bm) && sourceURL !== EMPTY_IMG && source.src === sourceURL) jobStore(key, bm); else bm.close();
           kickDecode();
         }, function () { delete decPending[key]; });
-      })(key);
+      })(key, img, img.src);
       // more to do: next decode in a later task
       decTimer = setTimeout(decodeStep, gap);
       return;
@@ -448,7 +528,10 @@
    * Loader: the gate first (still + first frame), then Zeus
    * ------------------------------------------------------------------ */
   var loaderEl = $('#loader'), loaderBar = $('#loaderBar'), loaderPct = $('#loaderPct');
-  var bootTotal = 5, bootDone = 0, booted = false; // gate still, gate frame 0, gate video's first frame, Zeus 0, Greek portal
+  // The gate needs only itself: its still, its first frame and the loop video's first frame. Only when the visitor is taken
+  // straight into a realm (fresh pick / deep link) do that realm's first frame and boot still count as well.
+  var ENTER_NOW = !!window.ISM_DIRECT;
+  var bootTotal = ENTER_NOW ? 5 : 3, bootDone = 0, booted = false;
   function bootTick() {
     bootDone++;
     var p = Math.min(1, bootDone / bootTotal);
@@ -471,15 +554,30 @@
     };
     // hold the loading screen until every asset has been downloaded (or the visitor skips)
     if (window.ISM_PRELOAD && window.ISM_PRELOAD.active) window.ISM_PRELOAD.hold(reveal); else reveal();
-    // progressive: the gate's ambience first, then the Greek journey's first chapter
-    enqueueChapter(1, 0);
-    enqueueFirst(2);
+    // progressive: the gate's ambience first; a realm's journey only loads once a realm was chosen (warmJourney)
+    if (ENTER_NOW) warmJourney();
     pump();
+  }
+  // the chosen realm's first chapter: its files are already in the cache (ISM_PRELOAD), so these are cache reads
+  var journeyWarm = false;
+  function warmJourney() {
+    if (journeyWarm) return;
+    journeyWarm = true;
+    decSig = '';
+    requestFrame(ROLE.first, 0);
+    still(RLM.bootStill || 'portal-greek');
+    enqueueChapter(1, 0, true);
+    enqueueFirst(2);
+    loadThumbs(1);
+    pump();
+    try { planDecode(getProgress(), true); } catch (e) {}
   }
   still('realm-gate', bootTick);
   requestFrame('realm-gate', 0, bootTick);
-  requestFrame('zeus', 0, bootTick);
-  still('portal-greek', bootTick);
+  if (ENTER_NOW) {
+    requestFrame(ROLE.first, 0, bootTick);
+    still(RLM.bootStill || 'portal-greek', bootTick);
+  }
   pump();
   setTimeout(finishBoot, 6000); // never hold the visitor hostage
 
@@ -490,8 +588,10 @@
   var gateCompact = false;
   function resize() {
     VW = window.innerWidth; VH = window.innerHeight;
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    FXDPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    // backing-store caps: frame canvases <= 2560x1440 device px, effects <= 1920x1080 (never below 1x on normal screens)
+    var area = Math.max(1, VW * VH);
+    DPR = Math.max(Math.min(1, Math.sqrt(3686400 / area)), Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3686400 / area)));
+    FXDPR = Math.max(Math.min(1, Math.sqrt(2073600 / area)), Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2073600 / area)));
     sceneCanvas.width = buf.width = Math.round(VW * DPR);
     sceneCanvas.height = buf.height = Math.round(VH * DPR);
     mbuf.width = Math.max(1, Math.round(VW / 2)); mbuf.height = Math.max(1, Math.round(VH / 2));
@@ -520,8 +620,39 @@
     var dw = iw * s, dh = ih * s;
     var x = (W - dw) * focalX + (offX || 0);
     var y = (H - dh) * focalY + (offY || 0);
+    // Crash fix: a 'high' quality DOWNscale makes Chromium's GPU image-decode cache build a new scaled copy
+    // (mip level) of the bitmap. That DecodeImage/UploadImage path is where Opera's renderer crashed.
+    // Downscales use plain bilinear (no mips); upscales keep 'high'.
+    var q = s < 1 ? 'low' : 'high';
+    if (c.imageSmoothingQuality !== q) c.imageSmoothingQuality = q;
     c.drawImage(img, x, y, dw, dh);
     return { x: x, y: y, s: s, dw: dw, dh: dh };
+  }
+
+  /* ---------- dynamic character framing (focal.js + focal-points.js) ----------
+     On portrait viewports the subject box (auto-detected at build time, or the realm's chapter.focus override) decides the crop;
+     landscape keeps the legacy cover + focal. scenePlan is the ONE place the crop is computed for the scene: drawChapter, the
+     Styx drop target, the Hades pull-back, and (via landing()) openings.js / realm-boot.js all go through ISM_FOCAL.plan. */
+  var FOC = window.ISM_FOCAL || null;
+  var focComp = FOC ? FOC.composer() : null;
+  function chFocus(ch) { return (RLM.focus && RLM.focus[ch.seq]) || ch.focus || null; }
+  function chBox(ch, t) { return FOC ? FOC.frameBox(ch.seq, t, ch.still ? 'assets/desktop/scene-' + ch.still + '.webp' : null, chFocus(ch)) : null; }
+  function scenePlan(ci, t, iw, ih, W, H, scale, ox, oy) {
+    var ch = CHAPTERS[ci], foc = chFocus(ch);
+    var o = { scale: scale || 1, focal: ch.focal, ox: ox || 0, oy: oy || 0, off: !!(foc && foc.off) };
+    if (foc && foc.band) o.band = foc.band;
+    if (foc && foc.pad != null) o.pad = foc.pad;
+    return FOC ? FOC.plan(chBox(ch, t), iw, ih, W, H, o) : legacyPlan(iw, ih, W, H, o);
+  }
+  function legacyPlan(iw, ih, W, H, o) {
+    var sc = Math.max(W / iw, H / ih) * o.scale, dw = iw * sc, dh = ih * sc, x = (W - dw) * o.focal + o.ox, y = (H - dh) * 0.5 + o.oy;
+    return { fit: false, x: x, y: y, s: sc, dw: dw, dh: dh, bg: { x: x, y: y, s: sc, dw: dw, dh: dh } };
+  }
+  // draws frame A (+ frame B blended at fa) with the plan; returns the transform the sharp subject layer uses
+  function drawPlanned(c, A, B, fa, P, W, H) {
+    if (focComp) focComp.draw(c, A, B, fa, P, W, H);
+    else { c.imageSmoothingQuality = P.s < 1 ? 'low' : 'high'; c.drawImage(A, P.x, P.y, P.dw, P.dh); if (B && fa > 0.002) { var ga = c.globalAlpha; c.globalAlpha = ga * fa; c.drawImage(B, P.x, P.y, P.dw, P.dh); c.globalAlpha = ga; } }
+    return { x: P.x, y: P.y, s: P.s, dw: P.dw, dh: P.dh };
   }
 
   // Each chapter's sequence spans its FULL scroll range, including both transitions:
@@ -531,7 +662,7 @@
   function chapterFrame(ci, p) {
     if (ci <= 0 || ci > LAST_SEQ) return 0;
     var start = BOUNDS[ci] - WIPE / 2;
-    var end = isCh(ci, 'hades') ? PULL_END : BOUNDS[ci + 1] + WIPE / 2;
+    var end = ci === CI_LAST ? PULL_END : BOUNDS[ci + 1] + WIPE / 2;
     return range(p, start, end);
   }
   function chapterAt(p) { var ci = 0; for (var i = 1; i < NCH; i++) if (p >= BOUNDS[i]) ci = i; return ci; }
@@ -548,8 +679,11 @@
   var gate = {
     locked: true, entering: false, pendingLock: false,
     fly: 0, flyStart: 0, flyDur: 1500, flying: false,
-    u: 0.5, focus: -1, hover: -1, xf: null, greekPt: null
+    u: 0.5, focus: -1, hover: -1, xf: null, entryPt: null
   };
+  // the portal this page's realm flies through (Greek: 0 — exactly as before)
+  var FLY = 0;
+  PORTALS.forEach(function (pt, i) { if (pt.realm === RLM.id) FLY = i; });
 
   // The gate ambience is a real video loop (24 fps, 12 s: the original clip forward 0-6 s, then reversed
   // 6-12 s, so it loops seamlessly). The current video frame is drawn onto the scene canvas with the same
@@ -635,7 +769,7 @@
       zf = 1 + GATE_PUSH * gateProg(gv.el.currentTime);
     } else {
       var s0 = SEQS['realm-gate'], real = nearestBmIdx('realm-gate', 0);
-      if (real >= 0) img = s0.bm[real]; else { img = still('realm-gate'); if (!img) return null; }
+      if (real >= 0) img = s0.bm[real]; else { img = stillBm('realm-gate'); if (!img) { wantStill('realm-gate'); return null; } }
       iw = imgW(img); ih = imgH(img);
     }
     gv.fallback = fb;
@@ -648,7 +782,7 @@
     var xf = { x: x, y: y, dw: dw, dh: dh, zf: zf };
 
     c.save();
-    var gp = gatePt(xf, PORTALS[0].u, 0.42);
+    var gp = gatePt(xf, PORTALS[FLY].u, 0.42);
     if (gate.fly > 0) {
       // fly through the Greek arch: zoom on it while pulling it to screen centre
       var e = gate.fly;
@@ -664,15 +798,20 @@
     // hover: the arch pushes forward and glows in its realm's light
     for (var i = 0; i < PORTALS.length; i++) {
       var pt = PORTALS[i];
-      var amt = Math.max(pt.hover, pt.seal);
+      // the visitor's remembered realm keeps a soft, slowly breathing glow (no push-forward) until they hover a gate
+      var recAmt = pt.rec && !gate.entering ? (RM ? 0.3 : 0.27 + 0.07 * Math.sin(now * 0.0016)) : 0;
+      var amt = Math.max(pt.hover, pt.seal, recAmt);
       if (amt < 0.01) continue;
-      c.save();
-      var a = archPath(c, xf, pt, 1.02);
-      c.clip();
-      var k = 1 + 0.05 * pt.hover;
-      c.translate(a.cx, a.cy); c.scale(k, k); c.translate(-a.cx, -a.cy);
-      blit();
-      c.restore();
+      var a;
+      if (pt.hover > 0.01 || pt.seal > 0.01) {
+        c.save();
+        a = archPath(c, xf, pt, 1.02);
+        c.clip();
+        var k = 1 + 0.05 * pt.hover;
+        c.translate(a.cx, a.cy); c.scale(k, k); c.translate(-a.cx, -a.cy);
+        blit();
+        c.restore();
+      } else a = archPath(c, xf, pt, 1.02);
       c.save();
       c.globalCompositeOperation = 'lighter';
       var col = pt.seal > pt.hover ? [255, 70, 40] : pt.rgb;
@@ -692,10 +831,11 @@
       c.restore();
     }
     c.restore();
-    if (c === ctx) { gate.xf = xf; gate.greekPt = gp; }
+    if (c === ctx) { gate.xf = xf; gate.entryPt = gp; }
     return xf;
   }
 
+  var gateCopyEl = document.querySelector('.gate__copy');
   function placePortals() {
     if (gateCompact || !gate.xf || gate.fly > 0) return;
     var xf = gate.xf;
@@ -704,28 +844,33 @@
       var c = gatePt(xf, pt.u, 0.5).x / DPR;
       var top = gatePt(xf, pt.u, ARCH.outerTop).y / DPR;
       var bot = gatePt(xf, pt.u, ARCH.outerBottom).y / DPR;
+      var gcTop = gateCopyEl ? gateCopyEl.getBoundingClientRect().top : VH;   // v2: the hit area stops above the wordmark block
+      if (gcTop > 100) bot = Math.min(bot, gcTop - 6);
       var hw = ARCH.outerHw * xf.dw * xf.zf / DPR;
       var k = Math.round(c) + ',' + Math.round(top) + ',' + Math.round(hw) + ',' + Math.round(bot);
       if (k === b._k) return;
       b._k = k;
+      // v2: the hit area never reaches under the top nav or past the viewport edges (the arch art still bleeds off-screen)
+      var pl = Math.max(0, c - hw), pr = Math.min(VW, c + hw), pt = Math.max(top, 64);
+      var pm = (pl + pr) / 2;
       // keep the label readable when the push-in carries an outer arch toward the screen edge
       var lab = b._lab || (b._lab = $('.portal__label', b));
       var lh = (lab.offsetWidth || 200) / 2;
       var lc = clamp(c, lh + 14, VW - lh - 56);
-      b.style.setProperty('--lx', (lc - c).toFixed(1) + 'px');
-      b.style.width = (hw * 2).toFixed(1) + 'px';
-      b.style.height = (bot - top).toFixed(1) + 'px';
-      b.style.transform = 'translate3d(' + (c - hw).toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
+      b.style.setProperty('--lx', (lc - pm).toFixed(1) + 'px');
+      b.style.width = (pr - pl).toFixed(1) + 'px';
+      b.style.height = Math.max(40, bot - pt).toFixed(1) + 'px';
+      b.style.transform = 'translate3d(' + pl.toFixed(1) + 'px,' + pt.toFixed(1) + 'px,0)';
     });
   }
 
   /* ---------- chapters ---------- */
   var drawnInfo = {};   // QA: last drawn fractional frame per chapter
-  function drawFallbackStill(c, ci, W, H, scale) {
+  function drawFallbackStill(c, ci, W, H, scale, t) {
     var key = CHAPTERS[ci].still;
-    var img = key && (stillBm(key) || still(key));
-    if (!img) return null;
-    return drawCover(c, img, W, H, scale || 1, CHAPTERS[ci].focal, 0.5, 0, 0);
+    var img = key && stillBm(key);
+    if (!img) { if (key) wantStill(key); return null; }   // canvases only ever draw decoded ImageBitmaps
+    return drawPlanned(c, img, null, 0, scenePlan(ci, t == null ? 0 : t, imgW(img), imgH(img), W, H, scale || 1, 0, 0), W, H);
   }
 
   // draws chapter ci at global progress p into context c (W,H in device px)
@@ -743,16 +888,17 @@
     var sq = SEQS[ch.seq], ff = t * (FRAMES - 1), i0 = Math.floor(ff), fa = ff - i0;
     if (i0 >= FRAMES - 1) { i0 = FRAMES - 1; fa = 0; }
     var frame = null, frame2 = null, pos = ff, fiDrawn = -1;
-    if (sq.bm[i0]) {
+    if (validBm(sq.bm[i0])) {
       frame = sq.bm[i0]; fiDrawn = i0;
-      if (fa > 0.002 && sq.bm[i0 + 1]) { frame2 = sq.bm[i0 + 1]; pos = ff; } else pos = i0;
-    } else if (fa > 0.002 && sq.bm[i0 + 1]) {
+      if (fa > 0.002 && validBm(sq.bm[i0 + 1])) { frame2 = sq.bm[i0 + 1]; pos = ff; } else pos = i0;
+    } else if (fa > 0.002 && validBm(sq.bm[i0 + 1])) {
       frame = sq.bm[i0 + 1]; fiDrawn = i0 + 1; pos = i0 + 1;
     } else {
       fiDrawn = nearestBmIdx(ch.seq, Math.round(ff));
       if (fiDrawn >= 0) { frame = sq.bm[fiDrawn]; pos = fiDrawn; }
     }
     if (c === ctx || !drawnInfo[ch.key]) drawnInfo[ch.key] = { ff: +ff.toFixed(3), alpha: frame2 ? +fa.toFixed(3) : 0, blended: !!frame2, shown: frame ? +pos.toFixed(3) : null };
+    if (frame) lastGood[ch.seq] = 'f|' + ch.seq + '|' + fiDrawn;
     var scale = 1.0, ox = 0, oy = 0;
     if (!RM) {
       switch (ch.key) {
@@ -764,7 +910,7 @@
           ox = Math.sin(now * 0.43) * W * 0.002;
           break;
         case 'medusa': scale = 1.0 + t * 0.025; break;
-        case 'wendigo': // a slow push toward the thing in the snow, with a faint wind sway
+        case 'hecate': // a slow push toward the torchlit figure, with a faint sway in the mist
           scale = 1.03 + t * 0.03;
           ox = Math.sin(now * 0.31) * W * 0.0015;
           break;
@@ -775,102 +921,54 @@
           ox = Math.sin(now * 23) * amp * 0.6 + Math.sin(now * 7.1) * amp;
           oy = Math.cos(now * 19) * amp * 0.5;
           break;
-        case 'hades': scale = 1.0 + smooth(range(p, BOUNDS[CI.hades], BOUNDS[CI.web])) * 0.07; break;
+        case 'hades': scale = 1.0 + smooth(range(p, BOUNDS[CI_LAST], BOUNDS[CI.web])) * 0.07; break;
+        default: // realm-defined camera: [start scale, slope]; the last scene keeps easing in through the pull-back
+          if (ch.cam) scale = ch.cam[0] + t * ch.cam[1];
+          if (ci === CI_LAST && !IS_GREEK) scale = ch.cam[0] + smooth(range(p, BOUNDS[CI_LAST], BOUNDS[CI.web])) * 0.07;
       }
     }
-    var xf = frame ? drawCover(c, frame, W, H, scale, ch.focal, 0.5, ox, oy) : drawFallbackStill(c, ci, W, H, scale);
-    if (frame2 && xf) {
-      var ga = c.globalAlpha; c.globalAlpha = ga * fa;
-      c.drawImage(frame2, xf.x, xf.y, xf.dw, xf.dh);   // same transform as the base frame
-      c.globalAlpha = ga;
-    }
-    if (ch.key === 'wendigo' && xf) {
-      if (frame && !RM) drawWendigoHead(c, frame, frame2, fa, pos * OLD_LAST / (FRAMES - 1), xf);
-      drawStyxGlow(c, W, H, now, t, xf);
+    var xf = frame ? drawPlanned(c, frame, frame2, fa, scenePlan(ci, t, imgW(frame), imgH(frame), W, H, scale, ox, oy), W, H) : drawFallbackStill(c, ci, W, H, scale, t);
+    if (ch.key === 'hecate' && xf) {
+      drawCrossroadsGlow(c, W, H, now, t, xf);
     }
     if (ch.key === 'styx' && xf && c === ctx && frame) {
       styxXform = { x: xf.x / DPR, y: xf.y / DPR, s: xf.s / DPR, t: t };
     }
   }
 
-  /* ---------- the Frozen Threshold: the Wendigo's head follows your cursor ---------- */
-  // Skull centre (x, y) and skull radius r, in 1920×1080 frame px, measured on the sequence every
-  // ~5 frames (it stalks toward the camera, so the head grows and drifts). Interpolated in between.
-  var HEAD_KF = [
-    [0, 750, 285, 70], [9, 745, 285, 70], [14, 822, 290, 75], [19, 895, 290, 80], [24, 915, 290, 85],
-    [29, 925, 290, 90], [34, 925, 295, 95], [39, 923, 320, 105], [44, 891, 320, 110], [49, 866, 290, 115],
-    [54, 878, 305, 120], [59, 924, 315, 125]
-  ];
-  function headAt(f) {
-    for (var i = 0; i < HEAD_KF.length - 1; i++) {
-      var a = HEAD_KF[i], b = HEAD_KF[i + 1];
-      if (f <= b[0]) { var u = clamp((f - a[0]) / (b[0] - a[0]), 0, 1); return { x: lerp(a[1], b[1], u), y: lerp(a[2], b[2], u), r: lerp(a[3], b[3], u) }; }
-    }
-    var l = HEAD_KF[HEAD_KF.length - 1];
-    return { x: l[1], y: l[2], r: l[3] };
-  }
-  // eased look direction (-1..1), driven by the pointer in tickWendigo()
-  var wLook = { x: 0, y: 0, tx: 0, ty: 0, px: -1, py: -1, lastPtr: -1e9, sx: 0, sy: 0 };
-  var headBuf = document.createElement('canvas'), hctx = headBuf.getContext('2d');
-  var headMask = (function () { // soft round mask, built once: solid core (skull), feathered rim
-    var m = document.createElement('canvas'); m.width = m.height = 256;
-    var g = m.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.66, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-    return m;
-  })();
-  // f is the (fractional) drawn position in old 0..59 units (HEAD_KF is indexed in those); the patch is cut from
-  // the same two frames, blended the same way, as the body, so the head never steps while the body blends
-  function drawWendigoHead(c, frame, frame2, fa, f, xf) {
-    var h = headAt(f);
-    var k = imgW(frame) / 1920;
-    var R = h.r * 1.9;                       // patch radius (image px): skull plus the antler roots
-    var ds = 2 * R * k * xf.s;               // patch size on screen (device px)
-    if (ds < 8) return;
-    var B = Math.min(640, Math.ceil(ds));
-    if (headBuf.width !== B) { headBuf.width = headBuf.height = B; }
-    hctx.globalCompositeOperation = 'source-over';
-    hctx.clearRect(0, 0, B, B);
-    hctx.globalAlpha = 1;
-    hctx.drawImage(frame, (h.x - R) * k, (h.y - R) * k, 2 * R * k, 2 * R * k, 0, 0, B, B);
-    if (frame2) {
-      hctx.globalAlpha = fa;
-      hctx.drawImage(frame2, (h.x - R) * k, (h.y - R) * k, 2 * R * k, 2 * R * k, 0, 0, B, B);
-      hctx.globalAlpha = 1;
-    }
-    hctx.globalCompositeOperation = 'destination-in';
-    hctx.drawImage(headMask, 0, 0, B, B);
-    var cx = xf.x + h.x * k * xf.s, cy = xf.y + h.y * k * xf.s;
-    var rs = h.r * k * xf.s;                 // skull radius on screen
-    var dx = wLook.x * rs * 0.1, dy = wLook.y * rs * 0.05;
-    var py = cy + rs * 1.4;                  // pivot at the neck
-    c.save();
-    c.translate(cx, py); c.rotate(wLook.x * 0.045); c.translate(-cx, -py);
-    c.drawImage(headBuf, cx - ds / 2 + dx, cy - ds / 2 + dy, ds, ds);
-    c.restore();
-    if (c === ctx) { wLook.sx = cx / DPR; wLook.sy = cy / DPR; }
-  }
-  function tickWendigo(dt) {
-    // a mouse is followed for as long as it is over the page; a touch only for a few seconds
-    var idle = wLook.px < 0 || (wLook.touch && performance.now() - wLook.lastPtr > 4000);
-    if (idle) { // no pointer to follow: it scans the dark slowly
-      var tt = performance.now() / 1000;
-      wLook.tx = Math.sin(tt * 0.35) * 0.7; wLook.ty = Math.sin(tt * 0.23) * 0.25;
-    } else {
-      var hx = wLook.sx || VW / 2, hy = wLook.sy || VH * 0.3;
-      wLook.tx = clamp((wLook.px - hx) / (VW * 0.4), -1, 1);
-      wLook.ty = clamp((wLook.py - hy) / (VH * 0.5), -1, 1);
-    }
-    var k = 1 - Math.pow(1 - 0.045, dt * 60); // inertia: it turns heavily, and settles
-    wLook.x += (wLook.tx - wLook.x) * k;
-    wLook.y += (wLook.ty - wLook.y) * k;
-  }
-  function lookAt(e) { wLook.px = e.clientX; wLook.py = e.clientY; wLook.lastPtr = performance.now(); wLook.touch = e.pointerType !== 'mouse'; }
-  window.addEventListener('pointermove', lookAt, { passive: true });
-  window.addEventListener('pointerdown', lookAt, { passive: true });
-  document.addEventListener('mouseleave', function () { wLook.px = -1; });
+  /* ---------- the Crossroads: Hecate stays exactly as in the footage (no cursor-follow) ---------- */
+  var wLook = { x: 0, y: 0 }; // inert; kept only because the debug export references it
 
-  // a faint green glow low in the distance: the Styx, waiting beyond the snow (stronger as you descend)
+  // the Crossroads: two flickering torch-amber halos around the twin torches, a teal glow from the passage below
+  // (and, once lit, stronger); plus a faint green glow low in the distance: the Styx waiting beyond
+  function drawCrossroadsGlow(c, W, H, now, t, xf) {
+    var lit = (state.hecate && state.hecate.L ? 1 : 0) + (state.hecate && state.hecate.R ? 1 : 0), open = state.hecate && state.hecate.open;
+    var torches = [[0.47, 0.08, state.hecate && state.hecate.L], [0.735, 0.28, state.hecate && state.hecate.R]];
+    c.save();
+    c.globalCompositeOperation = 'screen';
+    for (var ti = 0; ti < torches.length; ti++) {
+      var tx = xf.x + torches[ti][0] * xf.dw, ty = xf.y + torches[ti][1] * xf.dh;
+      var fl = 0.8 + 0.2 * Math.sin(now * (9 + ti * 2.3) + ti) + 0.08 * Math.sin(now * 23 + ti * 4);
+      var rr = Math.max(W, H) * (torches[ti][2] ? 0.2 : 0.13) * fl;
+      var ga = (torches[ti][2] ? 0.5 : 0.16) * fl;
+      var tg = c.createRadialGradient(tx, ty, 0, tx, ty, rr);
+      tg.addColorStop(0, 'rgba(255,190,90,' + ga.toFixed(3) + ')');
+      tg.addColorStop(0.4, 'rgba(255,120,40,' + (ga * 0.35).toFixed(3) + ')');
+      tg.addColorStop(1, 'rgba(255,100,30,0)');
+      c.fillStyle = tg;
+      c.fillRect(tx - rr, ty - rr, rr * 2, rr * 2);
+    }
+    // the passage under the crossroads arch glows teal, brighter once the key has turned
+    var px = xf.x + 0.3 * xf.dw, py = xf.y + 0.71 * xf.dh, pr = Math.max(W * 0.14, xf.dw * 0.12);
+    var pa = (0.08 + 0.1 * smooth(t) + (open ? 0.3 : 0.07 * lit)) * (0.85 + 0.15 * Math.sin(now * 1.3));
+    var pg = c.createRadialGradient(px, py, 0, px, py, pr);
+    pg.addColorStop(0, 'rgba(110,240,215,' + pa.toFixed(3) + ')');
+    pg.addColorStop(1, 'rgba(40,160,150,0)');
+    c.fillStyle = pg;
+    c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+    c.restore();
+    drawStyxGlow(c, W, H, now, t, xf);
+  }
   function drawStyxGlow(c, W, H, now, t, xf) {
     var cx = clamp(xf.x + 0.84 * xf.dw, W * 0.22, W * 0.9);
     var cy = xf.y + 0.63 * xf.dh;
@@ -895,6 +993,79 @@
   }
 
   /* ---------- finale backdrop: the camera pulls back from the throne into the hall of threads ---------- */
+  // one bounded chain of half-size copies of the Hades still (rebuilt only if the bitmap changes)
+  var MED = { src: null, lv: [] };
+  function medSource(bm, dw) {
+    if (MED.src !== bm) {
+      MED.lv.forEach(function (cv) { cv.width = cv.height = 0; });
+      MED.lv = []; MED.src = bm;
+      var w = bm.width, h = bm.height, prev = bm;
+      while (w > 240) {
+        w = Math.round(w / 2); h = Math.round(h / 2);
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        var g = cv.getContext('2d'); g.imageSmoothingQuality = 'low'; g.drawImage(prev, 0, 0, w, h);
+        MED.lv.push(cv); prev = cv;
+      }
+    }
+    var pick = bm;
+    for (var i = 0; i < MED.lv.length; i++) if (MED.lv[i].width >= dw) pick = MED.lv[i];
+    return pick;
+  }
+  var portalMed = null;
+  var portalLift = null, portalLiftCtx = null;
+  function drawPortalLift() {
+    // threads polish: the scene canvas sits under the soft-light grade and the screened fx wash,
+    // while the Hades node sits in the finale layer above them. Near the end of the pull the
+    // finished medallion is redrawn on a canvas above those overlays, so the one-frame handoff
+    // to the node does not jump in brightness or warmth.
+    if (!portalLift) {
+      portalLift = document.createElement('canvas');
+      portalLift.id = 'portalLift';
+      portalLift.setAttribute('aria-hidden', 'true');
+      portalLift.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:11';
+      sceneCanvas.parentNode.appendChild(portalLift);
+      portalLiftCtx = portalLift.getContext('2d');
+    }
+    var w = Math.round(VW * DPR), h = Math.round(VH * DPR);
+    if (portalLift.width !== w) portalLift.width = w;
+    if (portalLift.height !== h) portalLift.height = h;
+    var c = portalLiftCtx;
+    if (portalLift._dirty) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, portalLift.width, portalLift.height); portalLift._dirty = false; }
+    if (!portalMed || RM && false) return;
+    var node = WEB_BY_ID[HUB];
+    if (!node || !node.portrait || !node.portrait.complete || !node.portrait.naturalWidth) return;
+    var lift = smooth(range(portalMed.pull, 0.9, 0.992));
+    if (lift <= 0.002) return;
+    var cx = portalMed.x, cy = portalMed.y, r = portalMed.r;
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.save();
+    c.globalAlpha = lift;
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+    c.drawImage(node.portrait, cx - r, cy - r, r * 2, r * 2);
+    var vg = c.createRadialGradient(cx, cy - r * 0.16, 0, cx, cy - r * 0.16, r * 1.02);
+    vg.addColorStop(0, 'rgba(5,5,7,0)');
+    vg.addColorStop(0.55, 'rgba(5,5,7,0)');
+    vg.addColorStop(1, 'rgba(5,5,7,.55)');
+    c.fillStyle = vg;
+    c.fillRect(cx - r, cy - r, r * 2, r * 2);
+    c.restore();
+    // node rings: 1.5px gold, 3.5px dark gap, 1px faint gold, soft glow
+    c.save();
+    c.globalAlpha = lift;
+    c.strokeStyle = 'rgba(200,155,82,.7)';
+    c.lineWidth = 1.5;
+    c.shadowColor = 'rgba(200,155,82,.3)'; c.shadowBlur = 26;
+    c.beginPath(); c.arc(cx, cy, r + 0.75, 0, Math.PI * 2); c.stroke();
+    c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(5,5,7,.75)';
+    c.lineWidth = 3.5;
+    c.beginPath(); c.arc(cx, cy, r + 3.25, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(200,155,82,.25)';
+    c.lineWidth = 1;
+    c.beginPath(); c.arc(cx, cy, r + 5.5, 0, Math.PI * 2); c.stroke();
+    c.restore();
+    portalLift._dirty = true;
+  }
   function drawWebBackdrop(c, p, W, H, now) {
     var pull = range(p, BOUNDS[CI.web] - WIPE / 2, PULL_END);
     var e = easeInOut(pull);
@@ -902,33 +1073,43 @@
     var bx = RM ? 0 : -webPtr.x * 14 * DPR, by = RM ? 0 : -webPtr.y * 9 * DPR;
     if (bg) {
       c.save();
-      c.globalAlpha = 0.25 + 0.75 * e;
+      // threads polish: the Fates chamber is fully there from the first frame the iris starts to close,
+      // so the area outside the circle never reads as a second, full-screen Hades.
+      c.globalAlpha = 0.25 + 0.75 * Math.max(e, smooth(range(pull, 0, 0.1)));
       drawCover(c, bg, W, H, 1.14 - 0.08 * e, 0.5, 0.42, bx, by);
       c.restore();
     } else {
-      var hs = stillBm('hades');
+      var hs = stillBm(HUB);
       if (hs) { c.save(); c.globalAlpha = 0.35; drawCover(c, hs, W, H, 1.1, 0.5, 0.5, bx, by); c.restore(); }
     }
     // darken toward the threads
     c.fillStyle = 'rgba(5,5,7,' + (0.38 * e).toFixed(3) + ')';
     c.fillRect(0, 0, W, H);
+    portalMed = null;
     if (pull >= 1) return;
 
     // the throne shrinks into the Hades medallion
-    var hadesFrame = nearestFrame('hades', Math.round(chapterFrame(CI.hades, p) * (FRAMES - 1)));   // 240 frames: the nearest is already sub-pixel smooth
-    var hadesStill = stillBm('hades');
+    var hadesFrame = nearestFrame(HUB, Math.round(chapterFrame(CI_LAST, p) * (FRAMES - 1)));   // 240 frames: the nearest is already sub-pixel smooth
+    var hadesStill = stillBm(HUB);
     var src = hadesStill || hadesFrame;
     if (!src) return;
     var iw = imgW(src), ih = imgH(src);
-    var node = WEB_BY_ID.hades;
-    var sCover = Math.max(W / iw, H / ih) * 1.07;
+    var node = WEB_BY_ID[HUB];
+    // the start of the pull IS the last scene's framing (same plan as drawChapter: portrait subject crop, or legacy cover + focal)
+    var P0 = scenePlan(CI_LAST, chapterFrame(CI_LAST, p), iw, ih, W, H, 1.07, 0, 0);
+    var sCover = P0.s;
     var R = Math.max(1, (node.r || 40) * DPR);
     var sEnd = R / (node.fr * ih);
     var s = Math.exp(lerp(Math.log(sCover), Math.log(sEnd), e));
-    // where the face sits at the start (cover, focal .55) and where the node sits at the end
-    var fx0 = (W - iw * sCover) * CHAPTERS[CI.hades].focal + node.fx * iw * sCover;
-    var fy0 = (H - ih * sCover) * 0.5 + node.fy * ih * sCover;
-    var tx = (webRect.left + node.lx) * DPR, ty = (webRect.top + node.ly) * DPR;
+    // where the face sits at the start and where the node sits at the end
+    var fx0 = P0.x + node.fx * iw * sCover;
+    var fy0 = P0.y + node.fy * ih * sCover;
+    // portrait subject crop with the zoomed-out band: draw the exact same composite first, then let it melt into the circle
+    var compA = P0.fit && hadesFrame ? 1 - smooth(range(e, 0, 0.3)) : 0;
+    if (compA > 0.002) { c.save(); c.globalAlpha = compA; drawPlanned(c, hadesFrame, null, 0, P0, W, H); c.restore(); }
+    // threads polish: aim at the Hades node's drawn centre (sway + pointer parallax included),
+    // so the portal lands exactly on the node it hands off to.
+    var tx = (node.hx || (webRect.left + node.lx)) * DPR, ty = (node.hy || (webRect.top + node.ly)) * DPR;
     var Fx = lerp(fx0, tx, e), Fy = lerp(fy0, ty, e);
     var Rfull = Math.max(Math.hypot(Fx, Fy), Math.hypot(W - Fx, Fy), Math.hypot(Fx, H - Fy), Math.hypot(W - Fx, H - Fy));
     var clipR = lerp(Rfull, R, Math.pow(e, 0.6));
@@ -938,24 +1119,54 @@
     clipR = Math.max(R, Math.min(clipR, inside + (1 - smooth(range(e, 0.05, 0.4))) * Rfull));
     c.save();
     c.beginPath(); c.arc(Fx, Fy, clipR, 0, Math.PI * 2); c.clip();
-    if (hadesFrame && hadesStill) {
-      c.globalAlpha = 1 - smooth(range(e, 0, 0.5));
-      c.drawImage(hadesFrame, ix, iy, iw * s, ih * s);
-      c.globalAlpha = smooth(range(e, 0, 0.5));
-      c.drawImage(hadesStill, ix, iy, iw * s, ih * s);
-    } else {
-      c.drawImage(src, ix, iy, iw * s, ih * s);
+    // Crash fix: the shrink is a continuous downscale (to ~3%). Drawing the 2560px still or the frames at
+    // 'high' quality made the GPU decode cache rebuild scaled copies as the scale crossed each mip level.
+    // The still is now drawn from a half-size chain built once per bitmap. The frames use bilinear and
+    // stop drawing once they have faded out.
+    c.imageSmoothingQuality = 'low';
+    var fa = hadesFrame && hadesStill ? 1 - smooth(range(e, 0, 0.5)) : hadesStill ? 0 : 1;
+    var ramp = P0.fit ? smooth(range(e, 0, 0.06)) : 1;   // portrait crop: the composite above is what shows at e=0; the circle fades in over it
+    if (hadesFrame && fa > 0.004) { c.globalAlpha = fa * ramp; c.drawImage(hadesFrame, ix, iy, iw * s, ih * s); }
+    if (hadesStill && fa < 0.996) { c.globalAlpha = (1 - fa) * ramp; c.drawImage(medSource(hadesStill, iw * s), ix, iy, iw * s, ih * s); }
+    c.globalAlpha = 1;
+    // threads polish: over the last part of the pull the circle takes on the node's own portrait
+    // and its edge vignette, so the one-frame handoff to the DOM node does not change brightness.
+    var toNode = node.portrait && node.portrait.complete && node.portrait.naturalWidth ? smooth(range(pull, 0.8, 0.985)) : 0;
+    if (toNode > 0.002) {
+      c.globalAlpha = toNode;
+      c.drawImage(node.portrait, Fx - clipR, Fy - clipR, clipR * 2, clipR * 2);
+      var vg = c.createRadialGradient(Fx, Fy - clipR * 0.16, 0, Fx, Fy - clipR * 0.16, clipR * 1.02);
+      vg.addColorStop(0, 'rgba(5,5,7,0)');
+      vg.addColorStop(0.55, 'rgba(5,5,7,0)');
+      vg.addColorStop(1, 'rgba(5,5,7,.55)');
+      c.fillStyle = vg;
+      c.fillRect(Fx - clipR, Fy - clipR, clipR * 2, clipR * 2);
+      c.globalAlpha = 1;
     }
     c.restore();
+    // threads polish: remember the portal geometry so the medallion can be lifted above the
+    // colour grade and the fx wash near the end, onto the same layer the DOM node lives on.
+    portalMed = { x: Fx / DPR, y: Fy / DPR, r: clipR / DPR, pull: pull, toNode: toNode };
     // a gold ring tightens as the scene becomes a medallion
     if (e > 0.05) {
       c.save();
+      var ringA = 0.8 * smooth(range(e, 0.05, 0.6));
       c.globalCompositeOperation = 'lighter';
-      c.strokeStyle = 'rgba(233,201,135,' + (0.8 * smooth(range(e, 0.05, 0.6))).toFixed(3) + ')';
+      c.strokeStyle = 'rgba(233,201,135,' + (ringA * (1 - toNode)).toFixed(3) + ')';
       c.lineWidth = 2 * DPR;
       c.shadowColor = 'rgba(233,180,100,.9)'; c.shadowBlur = 24 * DPR;
       c.beginPath(); c.arc(Fx, Fy, clipR, 0, Math.PI * 2); c.stroke();
       c.restore();
+      if (toNode > 0.002) {
+        // the node's CSS ring: 1.5px rgba(200,155,82,.7) just outside the face, plus its soft glow
+        c.save();
+        c.globalAlpha = toNode;
+        c.strokeStyle = 'rgba(200,155,82,.7)';
+        c.lineWidth = 1.5 * DPR;
+        c.shadowColor = 'rgba(200,155,82,.3)'; c.shadowBlur = 26 * DPR;
+        c.beginPath(); c.arc(Fx, Fy, clipR + 0.75 * DPR, 0, Math.PI * 2); c.stroke();
+        c.restore();
+      }
     }
   }
 
@@ -1021,9 +1232,9 @@
     c.fillRect(0, 0, W, H);
     return edge;
   }
-  // the Frozen Threshold: frost creeps in from every edge and closes over the cave (jagged rime front)
+  // the Crossroads: a three-lobed iris of mist (one lobe per road) closes over the previous scene, with a soft ragged edge
   var frostJag = [];
-  for (var fj = 0; fj < 72; fj++) frostJag.push(fj % 3 === 0 ? 0.12 + Math.random() * 0.16 : -0.06 + Math.random() * 0.1);
+  for (var fj = 0; fj < 72; fj++) frostJag.push(-0.04 + Math.random() * 0.08);
   function frostGeom(w, W, H) {
     var cx = W * 0.5, cy = H * 0.42;
     var far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, H - cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, cy));
@@ -1031,7 +1242,7 @@
     var pts = [], n = frostJag.length;
     for (var i = 0; i < n; i++) {
       var ang = i / n * Math.PI * 2;
-      var rr = r * (1 + frostJag[i] * (0.4 + 0.6 * (1 - w)));
+      var rr = r * (1 + (0.1 * Math.cos(ang * 3 - 1.2) + frostJag[i]) * (0.4 + 0.6 * (1 - w)));
       pts.push(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr * 0.82);
     }
     return { cx: cx, cy: cy, r: r, pts: pts };
@@ -1050,7 +1261,7 @@
     c.fill('evenodd');
     return g;
   }
-  // Wendigo → Styx: blown snow is dragged into the mist front and melts into it
+  // Crossroads → Styx: torch sparks and crossroads mist are dragged into the Styx mist front and melt into it
   var snowSeeds = [];
   for (var sn = 0; sn < 120; sn++) snowSeeds.push([Math.random(), Math.random(), Math.random()]);
 
@@ -1083,13 +1294,14 @@
 
   function edgeFx(ci, w, info, W, H) {
     var a = Math.sin(w * Math.PI); // peaks mid-wipe
-    var key = keyOf(ci);
+    var key = CHAPTERS[ci].wipe || keyOf(ci);
     if (a <= 0.01 || !info && key !== 'cerberus') return;
     ctx.save();
     if (key === 'zeus' || key === 'hades') { // radial flare: gold-white portal light / ember bloom
       ctx.globalCompositeOperation = 'lighter';
       var r = info.r;
-      var c0 = key === 'zeus' ? '255,226,160' : '255,120,40', c1 = key === 'zeus' ? '255,250,230' : '255,210,140';
+      var fl2 = CHAPTERS[ci].flare;
+      var c0 = fl2 ? fl2[0] : key === 'zeus' ? '255,226,160' : '255,120,40', c1 = fl2 ? fl2[1] : key === 'zeus' ? '255,250,230' : '255,210,140';
       var rg = ctx.createRadialGradient(info.cx, info.cy, r * 0.6, info.cx, info.cy, r * 1.05);
       rg.addColorStop(0, 'rgba(' + c0 + ',0)');
       rg.addColorStop(0.75, 'rgba(' + c0 + ',' + (0.55 * a) + ')');
@@ -1125,33 +1337,33 @@
       ctx.lineWidth = 2 * DPR; ctx.shadowColor = 'rgba(255,150,40,.95)'; ctx.shadowBlur = 26 * DPR;
       ctx.beginPath(); eyePath(ctx, info, 'top'); ctx.stroke();
       ctx.beginPath(); eyePath(ctx, info, 'bot'); ctx.stroke();
-    } else if (key === 'wendigo') { // rime: a pale frost band on the advancing front, ice-white rim
+    } else if (key === 'hecate') { // the iris of mist: a teal haze on the advancing front with a torch-amber rim
       var fg = info;
       if (fg.r > 1) {
         var rim = ctx.createRadialGradient(fg.cx, fg.cy, fg.r * 0.85, fg.cx, fg.cy, fg.r * 1.45 + 40 * DPR);
-        rim.addColorStop(0, 'rgba(210,230,255,0)');
-        rim.addColorStop(0.3, 'rgba(215,235,255,' + (0.42 * a).toFixed(3) + ')');
-        rim.addColorStop(1, 'rgba(180,210,240,0)');
+        rim.addColorStop(0, 'rgba(90,220,200,0)');
+        rim.addColorStop(0.3, 'rgba(110,210,195,' + (0.34 * a).toFixed(3) + ')');
+        rim.addColorStop(1, 'rgba(40,130,130,0)');
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = rim;
         ctx.fillRect(0, 0, W, H);
         ctx.globalCompositeOperation = 'lighter';
         ctx.beginPath(); frostPath(ctx, fg);
-        ctx.strokeStyle = 'rgba(225,240,255,' + (0.8 * a).toFixed(3) + ')';
-        ctx.lineWidth = 1.5 * DPR; ctx.shadowColor = 'rgba(170,215,255,.95)'; ctx.shadowBlur = 16 * DPR;
+        ctx.strokeStyle = 'rgba(255,200,110,' + (0.8 * a).toFixed(3) + ')';
+        ctx.lineWidth = 1.5 * DPR; ctx.shadowColor = 'rgba(255,150,50,.95)'; ctx.shadowBlur = 16 * DPR;
         ctx.stroke();
       }
-    } else if (key === 'styx') { // mist (from the Wendigo: the snow is dragged into it and melts)
+    } else if (key === 'styx') { // mist (from the Crossroads: torch sparks are dragged into it and melt)
       ctx.globalCompositeOperation = 'screen';
-      var edge = info, fw = W * 0.35, fromSnow = keyOf(ci - 1) === 'wendigo';
+      var edge = info, fw = W * 0.35, fromSnow = keyOf(ci - 1) === 'hecate';
       var g = ctx.createLinearGradient(edge - fw * 1.1, 0, edge + fw * 0.2, 0);
       g.addColorStop(0, 'rgba(150,175,185,0)');
-      g.addColorStop(0.55, fromSnow ? 'rgba(195,215,228,' + (0.68 * a) + ')' : 'rgba(170,195,205,' + (0.55 * a) + ')');
+      g.addColorStop(0.55, fromSnow ? 'rgba(170,215,205,' + (0.62 * a) + ')' : 'rgba(170,195,205,' + (0.55 * a) + ')');
       g.addColorStop(1, 'rgba(150,175,185,0)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       if (fromSnow) {
-        var tnow = performance.now() / 1000, span = W * 0.5, flake = sprite('snow');
+        var tnow = performance.now() / 1000, span = W * 0.5, flake = sprite('amber');
         ctx.globalCompositeOperation = 'source-over';
         for (var q = 0; q < snowSeeds.length; q++) {
           var sd = snowSeeds[q];
@@ -1189,7 +1401,17 @@
     ctx.restore();
   }
 
-  var currentChapter = 0;
+  var currentChapter = 0, renderPrev = -1;
+  function chapterReady(ci) {
+    if (ci === 0) return true;
+    if (isCh(ci, 'web')) return !!(stillBm(FATES_BG) || stillBm(HUB) || nearestFrame(HUB, FRAMES - 1));
+    var ch = CHAPTERS[ci];
+    return !!(SEQS[ch.seq] && (nearestFrame(ch.seq, 0) || validBm(ch.still && stillBm(ch.still))));
+  }
+  function markMissing(ci, p) {
+    var key = CHAPTERS[ci].key;
+    drawnInfo[key] = { ff: +(chapterFrame(ci, p) * (FRAMES - 1)).toFixed(3), alpha: 0, blended: false, shown: null };
+  }
   function render(p) {
     var W = sceneCanvas.width, H = sceneCanvas.height;
     var ci = 0;
@@ -1198,18 +1420,34 @@
     var w = ci > 0 ? range(p, wipeStart, wipeStart + WIPE) : 1;
 
     if (w >= 1 || ci === 0 || isCh(ci, 'web')) {
+      if (!chapterReady(ci) && renderPrev >= 0) {
+        // A fast jump can land on a chapter before any of its frames arrive. Hold the previous screen.
+        if (ci >= 1 && ci <= LAST_SEQ) wantStill(CHAPTERS[ci].still);
+        markMissing(ci, p);
+        return;
+      }
       drawChapter(ctx, ci, p, W, H);
+      if (chapterReady(ci)) renderPrev = ci;
       return;
     }
-    drawChapter(ctx, ci - 1, p, W, H);   // outgoing
+    var outReady = chapterReady(ci - 1), inReady = chapterReady(ci);
+    if (!outReady && !inReady && renderPrev >= 0) { markMissing(ci, p); return; }
+    if (outReady) { drawChapter(ctx, ci - 1, p, W, H); renderPrev = ci - 1; }
+    else { drawChapter(ctx, ci, p, W, H); renderPrev = ci; return; }
+    if (!inReady) {
+      markMissing(ci, p);
+      if (CHAPTERS[ci].still) wantStill(CHAPTERS[ci].still);
+      return; // keep showing the outgoing scene until the incoming one has a decoded frame
+    }
     drawChapter(bctx, ci, p, W, H);      // incoming, in the buffer
     var key = keyOf(ci);
+    var wkey = CHAPTERS[ci].wipe || key;   // which mask this chapter's wipe borrows (Greek: its own key)
     if (key === 'styx') {
       // keep the drop-target transform current while the styx frame is still in the buffer
       var fr = nearestFrame('styx', 0);
       if (fr) {
-        var s = Math.max(W / imgW(fr), H / imgH(fr)) * 1.02;
-        styxXform = { x: (W - imgW(fr) * s) * CHAPTERS[CI.styx].focal / DPR, y: (H - imgH(fr) * s) * 0.5 / DPR, s: s / DPR, t: 0 };
+        var sp = scenePlan(CI.styx, 0, imgW(fr), imgH(fr), W, H, 1.02, 0, 0);
+        styxXform = { x: sp.x / DPR, y: sp.y / DPR, s: sp.s / DPR, t: 0 };
       }
     }
     if (RM) {
@@ -1220,20 +1458,20 @@
     bctx.save();
     bctx.globalCompositeOperation = 'destination-in';
     // each wipe belongs to the INCOMING chapter (by key), wherever that chapter sits in the order
-    if (key === 'zeus') {
-      var gp = gate.greekPt || { x: W * 0.15, y: H * 0.42 };
+    if (wkey === 'zeus') {
+      var gp = ci === CI_FIRST ? (gate.entryPt || { x: W * 0.15, y: H * 0.42 }) : { x: W * 0.5, y: H * 0.42 };
       info = maskRadialAt(bctx, w, W, H, gp.x, gp.y);
     }
-    else if (key === 'athena') info = maskDiagonal(bctx, ew, W, H);
-    else if (key === 'poseidon') info = maskWave(bctx, ew, W, H);
-    else if (key === 'medusa') info = maskEye(bctx, w, W, H);
-    else if (key === 'wendigo') info = maskFrost(bctx, ew, W, H);
-    else if (key === 'styx') info = maskMist(bctx, ew, W, H);
-    else if (key === 'cerberus') maskCurtain(bctx, w, W, H);
+    else if (wkey === 'athena') info = maskDiagonal(bctx, ew, W, H);
+    else if (wkey === 'poseidon') info = maskWave(bctx, ew, W, H);
+    else if (wkey === 'medusa') info = maskEye(bctx, w, W, H);
+    else if (wkey === 'hecate') info = maskFrost(bctx, ew, W, H);
+    else if (wkey === 'styx') info = maskMist(bctx, ew, W, H);
+    else if (wkey === 'cerberus') maskCurtain(bctx, w, W, H);
     else info = maskRadialAt(bctx, w, W, H, W * 0.5, H * 0.42);
     bctx.restore();
     ctx.drawImage(buf, 0, 0);
-    var linear = key === 'zeus' || key === 'medusa' || key === 'cerberus' || key === 'hades';
+    var linear = wkey === 'zeus' || wkey === 'medusa' || wkey === 'cerberus' || wkey === 'hades';
     edgeFx(ci, linear ? w : ew, info, W, H);
   }
 
@@ -1243,11 +1481,17 @@
   var washTarget = hexToRgb('#6c7a8c'), washNow = washTarget.slice(), washA = 0.06, washANow = 0.06;
   function gradeFor(ci) {
     var g = BASE_GRADE[ci], key = keyOf(ci);
+    if (HOOKS.grade) { var ho = HOOKS.grade(key, g); if (ho) return ho; }
     if (key === 'zeus' && state.zeus) return { c: '#a9c8ff', a: .44, wash: '#bcd4ff', wa: .14 };
     if (key === 'poseidon' && state.sea) return { c: SEA[state.sea].grade, a: SEA[state.sea].gradeA, wash: SEA[state.sea].grade, wa: .14 };
     if (key === 'athena' && state.aegis) return { c: AEGIS[state.aegis].grade, a: AEGIS[state.aegis].gradeA, wash: AEGIS[state.aegis].grade, wa: .14 };
     if (key === 'medusa' && state.gaze) return { c: GAZE[state.gaze].grade, a: GAZE[state.gaze].gradeA, wash: GAZE[state.gaze].grade, wa: .12 };
-    if (key === 'wendigo') return { c: g.c, a: g.a, wash: '#9cc0ea', wa: .1 };
+    if (key === 'hecate') {
+      var hs = state.hecate;
+      if (hs && hs.open) return { c: '#3fe0c5', a: .42, wash: '#3fe0c5', wa: .14 };
+      if (hs && (hs.L || hs.R)) return { c: '#d68a36', a: .36, wash: '#ffb45a', wa: .12 };
+      return { c: g.c, a: g.a, wash: '#4fb8ac', wa: .1 };
+    }
     if (key === 'styx' && state.obol) return { c: '#3fe0c5', a: .46, wash: '#3fe0c5', wa: .16 };
     if (key === 'cerberus' && state.hound) return { c: HOUND[state.hound].grade, a: HOUND[state.hound].gradeA, wash: HOUND[state.hound].grade, wa: .14 };
     if (key === 'hades') {
@@ -1256,6 +1500,7 @@
     }
     return { c: g.c, a: g.a, wash: g.c, wa: .06 };
   }
+  var HOOKS = { grade: null, mix: null, onChapter: null };   // realm modules (japanese-trials.js) plug in here
   var lastGradeKey = '';
   function applyGrade(ci) {
     var g = gradeFor(ci);
@@ -1275,7 +1520,9 @@
   var PALETTE = {
     ember: [255, 120, 50], amber: [255, 180, 70], crimson: [255, 50, 30], steel: [170, 200, 230],
     gold: [240, 205, 130], teal: [90, 240, 210], pale: [200, 210, 220], ash: [150, 150, 155], storm: [190, 215, 255],
-    snow: [232, 242, 255]
+    snow: [232, 242, 255],
+    // Japanese realm
+    petal: [246, 196, 204], kami: [255, 232, 168], vermil: [214, 70, 48], moon: [176, 198, 255], fox: [255, 168, 96], spirit: [160, 190, 230], maple: [226, 96, 56]
   };
   var spriteCache = {};
   function sprite(key) {
@@ -1305,9 +1552,10 @@
   var MOBILE = window.innerWidth < 720;
   var CAP = RM ? 50 : (MOBILE ? 120 : 240);
   var particles = [];
-  var PTYPES = ['ember', 'ash', 'mote', 'mist', 'snow'];
+  var PTYPES = ['ember', 'ash', 'mote', 'mist', 'snow', 'petal'];
   function chapterMix(ci) {
-    var m;
+    var m, rm = RLM.mix && RLM.mix[keyOf(ci)];
+    if (rm) { m = rm; if (HOOKS.mix) m = HOOKS.mix(keyOf(ci), m) || m; return m; }
     switch (keyOf(ci)) {
       case 'gate': m = { ember: 0.08, ash: 0.18, mote: 0.12, mist: 0.08, ec: 'ember', mc: 'pale', gc: 'gold' }; break;
       case 'zeus': m = { ember: 0.08, ash: 0.4, mote: state.zeus ? 0.22 : 0.05, mist: 0.05, ec: 'amber', mc: 'pale', gc: 'storm' }; break;
@@ -1318,7 +1566,9 @@
         var war = state.aegis === 'war';
         m = { ember: war ? 0.45 : 0.12, ash: 0.08, mote: state.aegis === 'wisdom' ? 0.45 : 0.3, mist: 0.04, ec: war ? 'amber' : 'ember', mc: 'pale', gc: state.aegis === 'wisdom' ? 'pale' : 'gold' }; break;
       case 'medusa': m = { ember: state.gaze === 'meet' ? 0.08 : 0.25, ash: state.gaze === 'meet' ? 0.5 : 0.25, mote: 0.06, mist: 0.08, ec: 'amber', mc: 'pale', gc: 'amber' }; break;
-      case 'wendigo': m = { ember: 0, ash: 0, mote: 0, mist: 0.07, snow: 0.75, ec: 'steel', mc: 'pale', gc: 'pale' }; break; // blizzard
+      case 'hecate': // crossroads mist, torch sparks rising, teal motes; the torches burn brighter once lit
+        var hl = state.hecate ? (state.hecate.L ? 1 : 0) + (state.hecate.R ? 1 : 0) : 0;
+        m = { ember: 0.14 + 0.16 * hl, ash: 0.04, mote: state.hecate && state.hecate.open ? 0.4 : 0.14, mist: 0.16, ec: 'amber', mc: 'teal', gc: 'teal' }; break;
       case 'styx': m = { ember: 0, ash: 0.12, mote: 0.25, mist: 0.1, ec: 'teal', mc: state.obol ? 'teal' : 'pale', gc: 'teal' }; break;
       case 'cerberus':
         var h = state.hound ? HOUND[state.hound] : null;
@@ -1346,6 +1596,11 @@
       p.vx = (Math.random() - 0.5) * 6; p.vy = -(2 + Math.random() * 8);
       if (isCh(currentChapter, 'poseidon')) { p.vx = 30 + Math.random() * 60; p.vy = -(10 + Math.random() * 30); p.y = H * (0.4 + Math.random() * 0.6); }
       p.size = 1.5 + Math.random() * 3; p.max = 6 + Math.random() * 8; p.color = mix.gc || 'gold';
+    } else if (type === 'petal') { // blossom / maple leaf: falls slow, tumbles
+      p.x = anywhere ? Math.random() * W : rand(-W * 0.1, W * 1.1);
+      p.y = anywhere ? Math.random() * H : -14;
+      p.vx = -(8 + Math.random() * 26); p.vy = 22 + Math.random() * 38;
+      p.size = 3 + Math.random() * 4; p.max = 12 + Math.random() * 8; p.color = mix.pc || 'petal'; p.spin = Math.random() * 6.28; p.spinV = (Math.random() - 0.5) * 3;
     } else if (type === 'snow') { // blizzard: driven diagonally on the wind; a few big, near flakes
       var near = Math.random() < 0.12;
       p.x = anywhere ? Math.random() * W : rand(-W * 0.45, W);
@@ -1368,13 +1623,13 @@
       for (var i = 0; i < n; i++) spawn(t, mix, true);
     });
   }
-  // Wendigo → Styx: the blizzard turns to river mist. Some flakes become mist banks where they are,
-  // the rest slow, swell and melt away (see the 'melt' branch in tickFx).
+  // Crossroads → Styx: the torch sparks melt away and the crossroads mist turns to river mist (see the 'melt' branch in tickFx).
   function snowToMist() {
     var made = 0, want = Math.round(0.1 * CAP);
     for (var i = 0; i < particles.length; i++) {
       var q = particles[i];
-      if (q.type !== 'snow') continue;
+      if (q.type !== 'ember' && q.type !== 'mote' && q.type !== 'mist') continue;
+      if (q.type === 'mist') { q.color = 'pale'; continue; }
       if (made < want && Math.random() < 0.3) {
         made++;
         q.type = 'mist'; q.life = 0; q.max = 18 + Math.random() * 14; q.color = 'pale';
@@ -1454,7 +1709,7 @@
     // lighting wash (eases toward the trial-driven target)
     for (var k = 0; k < 3; k++) washNow[k] = lerp(washNow[k], washTarget[k], 0.03);
     washANow = lerp(washANow, washA, 0.03);
-    var flick = isCh(currentChapter, 'cerberus') || isCh(currentChapter, 'hades')
+    var flick = isCh(currentChapter, 'cerberus') || isCh(currentChapter, 'hades') || (!IS_GREEK && currentChapter === CI_LAST)
       ? 0.75 + 0.25 * (Math.sin(now * 0.011) * 0.5 + Math.sin(now * 0.027 + 1.3) * 0.3 + Math.sin(now * 0.061) * 0.2)
       : 0.9 + 0.1 * Math.sin(now * 0.0015);
     var boost = isCh(currentChapter, 'zeus') ? charge.v * 0.25 : 0;
@@ -1467,7 +1722,7 @@
 
     // population control toward chapter mix
     var mix = chapterMix(currentChapter);
-    var counts = { ember: 0, ash: 0, mote: 0, mist: 0, snow: 0 };
+    var counts = { ember: 0, ash: 0, mote: 0, mist: 0, snow: 0, petal: 0 };
     for (var i = 0; i < particles.length; i++) if (!particles[i].melt) counts[particles[i].type]++;
     PTYPES.forEach(function (t) {
       var target = Math.round((mix[t] || 0) * CAP);
@@ -1507,6 +1762,15 @@
         fx.globalAlpha = clamp((p.near ? 0.38 : 0.82) * fade, 0, 1);
         var ds = p.size * s * 3;
         fx.drawImage(sprite('snow'), p.x * s - ds / 2, p.y * s - ds / 2, ds, ds);
+      } else if (p.type === 'petal') {
+        fx.globalCompositeOperation = 'source-over';
+        fx.globalAlpha = clamp(0.8 * fade, 0, 1);
+        var pc = PALETTE[p.color] || PALETTE.petal;
+        p.spin += p.spinV * dt;
+        fx.fillStyle = 'rgb(' + pc.join(',') + ')';
+        fx.save(); fx.translate(p.x * s, p.y * s); fx.rotate(p.spin);
+        fx.beginPath(); fx.ellipse(0, 0, p.size * s, p.size * s * (0.35 + 0.3 * Math.abs(Math.sin(t * 2 + p.seed))), 0, 0, 6.2832); fx.fill();
+        fx.restore();
       } else if (p.type === 'ash') {
         fx.globalCompositeOperation = 'source-over';
         if (p.rain) {
@@ -1564,11 +1828,17 @@
   function prefetchFor(p) {
     var ci = chapterAt(p);
     if (CHAPTERS[ci].seq) enqueueChapter(ci, Math.round(chapterFrame(ci, p) * (FRAMES - 1)), true);
-    if (ci >= CI.cerberus) loadFinaleAssets();
+    if (ci >= CI_FIN) loadFinaleAssets();
     pump();
   }
   function scrollToProgress(p, instant) {
+    nativeHoldY = null;
+    if (!gate.locked && !gate.pendingLock && p > 0 && p < journeyTop()) p = journeyTop();
+    else if (!gate.locked && !gate.pendingLock && p <= 0) p = journeyTop();
+    if (typeof guide !== 'undefined' && guide) cancelGuide();
+    if (typeof finLock !== 'undefined') releaseFinLock(true);
     var y = p * maxScroll();
+    if (p >= PULL_END && typeof finishFinale === 'function') finishFinale(); // rail / "Skip to Episodes" land on the finished web
     decTargetP = instant ? null : p;
     prefetchFor(p);
     if (lenis) lenis.scrollTo(y, { duration: instant ? 0 : Math.min(3.2, 1.2 + Math.abs(getProgress() - p) * 3), immediate: !!instant, force: true, easing: function (t) { return 1 - Math.pow(1 - t, 4); } });
@@ -1606,7 +1876,7 @@
     if (now - nudgeT < 900 || gate.entering) return;
     nudgeT = now;
     hintEl.classList.remove('is-nudge'); void hintEl.offsetWidth; hintEl.classList.add('is-nudge');
-    portalBtns[0].classList.remove('is-beckon'); void portalBtns[0].offsetWidth; portalBtns[0].classList.add('is-beckon');
+    portalBtns[FLY].classList.remove('is-beckon'); void portalBtns[FLY].offsetWidth; portalBtns[FLY].classList.add('is-beckon');
   }
   window.addEventListener('wheel', function (e) {
     if (gate.pendingLock && e.deltaY > 0) gate.pendingLock = false;
@@ -1616,25 +1886,55 @@
 
   function realmIndex(realm) { for (var i = 0; i < PORTALS.length; i++) if (PORTALS[i].realm === realm) return i; return -1; }
   portalBtns.forEach(function (b, i) {
-    b.addEventListener('mouseenter', function () { gate.hover = i; if (i === 0) prefetchZeus(); });
+    b.addEventListener('mouseenter', function () { gate.hover = i; warmIntent(b); if (i === FLY) prefetchZeus(); });
     b.addEventListener('mouseleave', function () { if (gate.hover === i) gate.hover = -1; });
     b.addEventListener('focus', function () {
       var kb = true;
       try { kb = b.matches(':focus-visible'); } catch (e) {}
       if (kb || gateCompact) gate.focus = i;
-      if (i === 0) prefetchZeus();
+      warmIntent(b);
+      if (i === FLY) prefetchZeus();
     });
     b.addEventListener('blur', function () { if (gate.focus === i) gate.focus = -1; });
     b.addEventListener('click', function () {
       audio.unlockSfx();
       var realm = b.getAttribute('data-realm');
       if (gateCompact) gate.focus = i;
-      if (realm === 'greek') enterGreek(JUMPS[1]);
+      if (realm === RLM.id) enterRealm(JUMPS[1]);
+      else if (window.ISM_REALMS[realm] && window.ISM_REALMS[realm].open) switchRealm(realm);
       else openForge(i);
     });
   });
+  // the visitor's remembered realm: its gate glows softly, and "Continue to <Realm>" enters it in one click
+  var contBtn = $('#gateContinue');
+  function syncDefault() {
+    var d = window.ISM_DEFAULT_REALM, ok = !!(d && window.ISM_REALMS[d] && window.ISM_REALMS[d].open);
+    PORTALS.forEach(function (pt, i) {
+      pt.rec = ok && pt.realm === d ? 1 : 0;
+      if (portalBtns[i]) portalBtns[i].classList.toggle('is-default', !!pt.rec);
+    });
+    if (contBtn) {
+      var show = ok && d === RLM.id;      // this page's engine is the remembered realm's: entering needs no reload
+      contBtn.hidden = !show;
+      if (show) { var nm = $('.gate__continue-name', contBtn); if (nm) nm.textContent = window.ISM_REALMS[d].name; }
+    }
+    needsRender = true;
+  }
+  window.ISM_DEFAULT_CHANGED = syncDefault;
+  if (contBtn) contBtn.addEventListener('click', function () {
+    audio.unlockSfx();
+    if (!gate.entering && gate.locked) enterRealm(JUMPS[1]);
+  });
+  syncDefault();
+  // hovering / focusing a gate is intent: that realm's first scenes start downloading (only them)
+  function warmIntent(b) { var r = b.getAttribute('data-realm'); if (window.ISM_PRELOAD && window.ISM_REALMS[r] && window.ISM_REALMS[r].open) window.ISM_PRELOAD.warmRealm(r); }
   var zeusPrefetched = false;
-  function prefetchZeus() { if (zeusPrefetched) return; zeusPrefetched = true; enqueueChapter(1, 0, true); pump(); }
+  function prefetchZeus() {
+    if (zeusPrefetched) return;
+    var P = window.ISM_PRELOAD;
+    if (P && P.active && !P.realmReady(RLM.id)) return;   // still downloading: the preloader owns those files; warmed when ready
+    zeusPrefetched = true; warmJourney();
+  }
 
   // work-in-progress realms
   var forge = $('#forge'), forgeClose = $('#forgeClose'), forgeLast = null;
@@ -1665,27 +1965,208 @@
     if (!e.target.closest('a')) closeForge();
   });
 
-  // Greek: fly through the portal, flare, and land in the journey
+  // fly through this realm's portal, flare, and land in the journey
   var warp = $('#warp');
-  function enterGreek(targetP) {
-    if (gate.entering) return;
-    if (targetP == null) targetP = JUMPS[1];
+  // another open realm: flare under the portal light, then reload the page into that realm's config
+  function switchRealm(id) {
+    if (gate.entering || !window.ISM_REALMS[id] || !window.ISM_REALMS[id].open || id === RLM.id) return;
+    var cfgTo = window.ISM_REALMS[id];
     gate.entering = true;
-    gate.pendingLock = false;
-    body.classList.add('is-entering');
-    decTargetP = targetP; // decode the landing frames during the fly-through
-    prefetchFor(targetP);
+    if (!forge.hidden) forge.hidden = true;
     audio.unlockSfx();
+    // the chosen realm's first scenes download behind the opening (they land in the persistent cache, which the realm's own
+    // page then reads); if they aren't in yet when the opening ends, the progress ring waits for them on the end frame
+    if (window.ISM_PRELOAD) window.ISM_PRELOAD.loadRealm(id);
+    if (hasOpening(cfgTo)) {
+      // play the target realm's opening right here: this page's current #scene (gate or journey) is the departing picture and
+      // the target realm's exact landing frame (single image, preloaded by the opening) is what opens up underneath
+      var land = landingFor(cfgTo);
+      var ok = window.ISM_OPENINGS.play({
+        realm: id, type: cfgTo.opening, scene: sceneCanvas, host: stage, after: sceneCanvas, audio: audio,
+        landing: land, impact: impactPoint(id), compact: gateCompact, reduced: RM,
+        awaitReady: function (cb) { awaitRealm(id, cb, true); },
+        onImpact: function () { body.classList.add('is-entering'); },
+        onLand: function (done, info) {
+          if (window.ISM_REMEMBER_REALM) window.ISM_REMEMBER_REALM(id, true);
+          var bestU = land.urls[land.fa >= 0.5 && land.urls[1] ? 1 : 0];
+          var landData = '';
+          try {
+            var srcCv = $('.ism-open__gl') || $('.ism-open canvas');
+            if (srcCv && srcCv.width > 0 && srcCv.height > 0) {
+              var tw = Math.min(480, srcCv.width), th = Math.max(1, Math.round(tw * srcCv.height / srcCv.width));
+              var tc = document.createElement('canvas'); tc.width = tw; tc.height = th;
+              tc.getContext('2d').drawImage(srcCv, 0, 0, tw, th);
+              landData = tc.toDataURL('image/jpeg', 0.72);
+            }
+          } catch (e) {}
+          var extra = { opened: true, landP: land.p, landImg: bestU, landData: landData, landW: info && info.w || 1600, landH: info && info.h || 900, landS: land.scale, landF: land.focal, landBox: land.box, landBand: land.band, landPad: land.pad, landOff: land.off ? 1 : 0 };
+          if (window.ISM_GO_REALM) window.ISM_GO_REALM(id, '', extra);
+          else window.location.href = window.ISM_REALM_URL ? window.ISM_REALM_URL(id) : 'index.html?realm=' + id;
+          // the page unloads: the overlay (= the landing frame) stays up until the new document paints the same frame
+        }
+      });
+      if (ok) return;
+    }
+    body.classList.add('is-entering');
     audio.whoosh();
     var calm = RM;
+    setTimeout(function () { warp.classList.add('is-on'); }, calm ? 0 : 250);
+    setTimeout(function () { warp.classList.add('is-white'); }, calm ? 120 : 700);
+    setTimeout(function () {
+      awaitRealm(id, function () {
+        if (window.ISM_REMEMBER_REALM) window.ISM_REMEMBER_REALM(id, true);
+        if (window.ISM_GO_REALM) window.ISM_GO_REALM(id);
+        else window.location.href = window.ISM_REALM_URL ? window.ISM_REALM_URL(id) : 'index.html?realm=' + id;
+      });
+    }, calm ? 260 : 1000);
+  }
+
+  /* ---- realm openings (openings.js): exact landing frame + where the opening strikes ---- */
+  function hasOpening(cfg) { return !!(window.ISM_OPENINGS && cfg && cfg.opening && window.ISM_OPENINGS.has(cfg.opening) && window.gsap); }
+  // The frame #scene shows when the visitor lands in a realm (enterRealm(JUMPS[1]) = restAt(1) = BOUNDS[1] + (BOUNDS[2] - BOUNDS[1]) * .46),
+  // computed for ANY realm config from its own chapter spans, with this engine's chapterFrame / camera-scale rules.
+  function landingFor(cfg, p0) {
+    var same = cfg.id === RLM.id, p, t;
+    if (same) {
+      p = p0 != null ? p0 : (guidedOn() ? restAt(1) : JUMPS[1]);
+      t = chapterFrame(1, p);
+    } else {
+      var sp = cfg.spans, sum = sp.reduce(function (a, b) { return a + b; }, 0), B = [0];
+      sp.forEach(function (v, i) { B.push(i === sp.length - 1 ? 1 : B[i] + v / sum); });
+      var wipe = 0.03 / sum;
+      p = B[1] + (B[2] - B[1]) * 0.46;
+      t = range(p, B[1] - wipe / 2, B[2] + wipe / 2);
+    }
+    var ch = cfg.chapters[1], ff = t * (FRAMES - 1), i0 = Math.floor(ff), fa = ff - i0;
+    if (i0 >= FRAMES - 1) { i0 = FRAMES - 1; fa = 0; }
+    var scale = 1;
+    if (!RM) scale = ch.key === 'zeus' ? 1.02 + t * 0.04 : (ch.cam ? ch.cam[0] + t * ch.cam[1] : 1);
+    var urls = [framePath(ch.seq, i0)];
+    if (fa > 0.002 && i0 + 1 <= FRAMES - 1) urls.push(framePath(ch.seq, i0 + 1));
+    // the subject crop for this exact frame, so openings.js bakes / realm-boot.js paints the SAME picture (ISM_FOCAL.plan on both sides)
+    var fo = (cfg.focus && cfg.focus[ch.seq]) || ch.focus || null, bx = FOC ? FOC.frameBox(ch.seq, t, ch.still ? 'assets/desktop/scene-' + ch.still + '.webp' : null, fo) : null;
+    return { realm: cfg.id, key: ch.key, p: p, t: t, ff: ff, i0: i0, fa: urls.length > 1 ? fa : 0, scale: scale, focal: ch.focal, urls: urls,
+      box: bx ? [bx.x0, bx.y0, bx.x1, bx.y1, bx.cx, bx.cy] : null, band: fo && fo.band || null, pad: fo && fo.pad != null ? fo.pad : null, off: !!(fo && fo.off) };
+  }
+  // where the strike lands, in CSS px: the realm's portal while the gate is showing, else the middle of the screen
+  function impactPoint(id) {
+    if (gate.locked) {
+      var i = realmIndex(id), b = i >= 0 ? portalBtns[i] : null;
+      if (b) { var r = b.getBoundingClientRect(); if (r.width > 4) return { x: r.left + r.width / 2, y: r.top + r.height * 0.5 }; }
+    }
+    return { x: VW * 0.5, y: VH * 0.5 };
+  }
+  // calls cb once #scene really holds the realm's first scene (decoded), then after two painted frames
+  function whenSceneShows(cb, maxMs) {
+    var t0 = performance.now();
+    (function poll() {
+      if (chapterReady(1) || performance.now() - t0 > (maxMs || 4000)) {
+        needsRender = true;
+        requestAnimationFrame(function () { requestAnimationFrame(cb); });
+      } else setTimeout(poll, 50);
+    })();
+  }
+
+  /* ---- realm progress ring: shown over the flare only if a chosen realm's first scenes aren't stored when the transition ends ---- */
+  var ringEl = null, ringTimer = 0;
+  function ringBuild() {
+    if (ringEl) return ringEl;
+    var e = document.createElement('div');
+    e.className = 'realm-ring';
+    e.setAttribute('role', 'status');
+    e.setAttribute('aria-live', 'polite');
+    e.innerHTML = '<div class="realm-ring__inner">' +
+      '<svg class="realm-ring__svg" viewBox="0 0 120 120" aria-hidden="true"><circle class="realm-ring__track" cx="60" cy="60" r="52"/><circle class="realm-ring__arc" cx="60" cy="60" r="52" pathLength="100"/></svg>' +
+      '<span class="realm-ring__pct" id="realmRingPct">0%</span></div>' +
+      '<p class="realm-ring__line" id="realmRingLine"></p><p class="realm-ring__mb" id="realmRingMb"></p>';
+    document.body.appendChild(e);
+    ringEl = e;
+    return e;
+  }
+  function awaitRealm(id, done, over) {
+    var P = window.ISM_PRELOAD;
+    if (!P || !P.active || P.realmReady(id)) { done(); return; }
+    var cfg = window.ISM_REALMS[id] || {}, pt = PORTALS[realmIndex(id)] || { rgb: [233, 201, 135] };
+    var e = ringBuild();
+    e.classList.toggle('realm-ring--over', !!over);   // over an opening's end frame: the picture stays visible behind the ring
+    e.style.setProperty('--ring', 'rgb(' + pt.rgb.join(',') + ')');
+    $('#realmRingLine').textContent = 'Opening the ' + (cfg.name || '') + ' realm';
+    e.classList.add('is-on');
+    var t0 = performance.now(), arc = $('.realm-ring__arc', e), pctEl = $('#realmRingPct'), mbEl = $('#realmRingMb');
+    var shownP = 0, finished = false;
+    function finish() {
+      if (finished) return; finished = true;
+      clearInterval(ringTimer);
+      arc.style.strokeDashoffset = 0; pctEl.textContent = '100%';
+      setTimeout(function () { e.classList.remove('is-on'); done(); }, RM ? 80 : 320);
+    }
+    ringTimer = setInterval(function () {
+      var st = P.stats().realms[id] || {};
+      var p = P.realmProgress(id);
+      shownP = Math.max(shownP, p);
+      arc.style.strokeDashoffset = (100 - shownP * 100).toFixed(1);
+      pctEl.textContent = Math.floor(shownP * 100) + '%';
+      if (st.firstBytes) mbEl.textContent = (Math.min(st.firstLoaded, st.firstBytes) / 1e6).toFixed(1) + ' / ' + (st.firstBytes / 1e6).toFixed(1) + ' MB';
+      if (P.realmReady(id) || performance.now() - t0 > 120000) finish();   // never hold forever: a stalled network falls back to on-demand loading
+    }, 120);
+  }
+  function enterRealm(targetP) {
+    if (gate.entering) return;
+    if (targetP == null) targetP = JUMPS[1];
+    if (guidedOn() && targetP === JUMPS[1]) targetP = restAt(1);
+    if (window.ISM_REMEMBER_REALM) window.ISM_REMEMBER_REALM(RLM.id, true);
+    else try { localStorage.setItem('ism-realm', 'greek'); localStorage.setItem('ism-realm-active', '1'); } catch (e) {}
+    gate.entering = true;
+    gate.pendingLock = false;
+    decTargetP = targetP; // decode the landing frames during the opening / fly-through
+    prefetchFor(targetP);
+    audio.unlockSfx();
+    if (hasOpening(RLM)) {
+      // data-driven realm opening (openings.js), played in place: the live gate frame breaks open onto the exact landing frame
+      if (window.ISM_PRELOAD) window.ISM_PRELOAD.loadRealm(RLM.id, warmJourney); else warmJourney();
+      var okOpen = window.ISM_OPENINGS.play({
+        realm: RLM.id, type: RLM.opening, scene: sceneCanvas, host: stage, after: sceneCanvas, audio: audio,
+        landing: landingFor(RLM, targetP), impact: impactPoint(RLM.id), compact: gateCompact, reduced: RM,
+        awaitReady: function (cb) { awaitRealm(RLM.id, cb, true); },
+        onImpact: function () { body.classList.add('is-entering'); },
+        // still under the overlay: open the journey at the landing progress, so the hand-off is just the overlay clearing
+        onLand: function (done) {
+          if (RLM.pageTitle) document.title = RLM.pageTitle;
+          unlockGate();
+          scrollToProgress(targetP, true);
+          if (!lenis) window.scrollTo(0, targetP * maxScroll());
+          smoothP = targetP;
+          gate.fly = 0; gate.flying = false;
+          updateDom(targetP);
+          render(targetP);
+          whenSceneShows(function () { render(targetP); done(); });
+        },
+        onEnd: function () {
+          body.classList.remove('is-entering');
+          gate.entering = false;
+          var first = $('.ch[data-key="' + ROLE.first + '"] .preview');
+          if (document.activeElement && document.activeElement.classList.contains('portal') && first && chapterAt(targetP) === CI_FIRST) first.focus({ preventScroll: true });
+        },
+        onReveal: function () { applyGrade(CI_FIRST); }   // start the colour grade easing to the first scene while it is being revealed
+      });
+      if (okOpen) return;
+    }
+    body.classList.add('is-entering');
+    audio.whoosh();
+    var calm = RM;
+    // this realm's first scenes load behind the fly-through; once they are stored the engine reads them from the cache
+    if (window.ISM_PRELOAD) window.ISM_PRELOAD.loadRealm(RLM.id, warmJourney);
+    else warmJourney();
     gate.flying = true;
     gate.flyStart = performance.now();
     gate.flyDur = calm ? 700 : 1500;
     var t1 = calm ? 200 : 850, t2 = calm ? 700 : 1950, t3 = calm ? 950 : 2300;
     setTimeout(function () { warp.classList.add('is-on'); }, t1);
     setTimeout(function () { warp.classList.add('is-white'); audio.chime(0); }, t2);
-    setTimeout(function () {
+    setTimeout(function () { awaitRealm(RLM.id, openJourney); }, t3);
+    function openJourney() {
       // under cover of the flare: open the journey and land on the target
+      if (RLM.pageTitle) document.title = RLM.pageTitle;
       unlockGate();
       scrollToProgress(targetP, true);
       if (!lenis) window.scrollTo(0, targetP * maxScroll());
@@ -1694,26 +2175,34 @@
       updateDom(targetP);
       render(targetP);
       warp.classList.add('is-out');
-      if (isCh(chapterAt(targetP), 'zeus') && !calm) {
+      if (IS_GREEK && isCh(chapterAt(targetP), 'zeus') && !calm) {
         setTimeout(function () { spawnBolt(VW * 0.62, -20, VW * 0.5, VH * 0.6, 1); flash('rgba(190,215,255,.6)'); audio.thunder(); }, 380);
       }
-    }, t3);
-    setTimeout(function () {
-      warp.classList.remove('is-on', 'is-white', 'is-out');
-      body.classList.remove('is-entering');
-      gate.entering = false;
-      var first = $('.ch[data-key="zeus"] .preview');
-      if (document.activeElement && document.activeElement.classList.contains('portal') && first && isCh(chapterAt(targetP), 'zeus')) first.focus({ preventScroll: true });
-    }, t3 + (calm ? 500 : 1250));
+      setTimeout(function () {
+        warp.classList.remove('is-on', 'is-white', 'is-out');
+        body.classList.remove('is-entering');
+        gate.entering = false;
+        var first = $('.ch[data-key="' + ROLE.first + '"] .preview');
+        if (document.activeElement && document.activeElement.classList.contains('portal') && first && chapterAt(targetP) === CI_FIRST) first.focus({ preventScroll: true });
+      }, calm ? 500 : 1250);
+    }
   }
 
   function goGate() {
     if (gate.entering) return;
     if (!forge.hidden) closeForge();
     if (gate.locked) return;
-    if (getProgress() < 0.003) { lockGate(); return; }
-    gate.pendingLock = true;
-    scrollToProgress(0);
+    cancelGuide();
+    releaseFinLock(true);
+    if (window.ISM_REMEMBER_REALM) window.ISM_REMEMBER_REALM(RLM.id, false);
+    else try { localStorage.setItem('ism-realm-active', '0'); } catch (e) {}
+    if (window.ISM_GATE_TITLE) document.title = window.ISM_GATE_TITLE;
+    try { if (/[?&]realm=/.test(location.search) && history.replaceState) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    if (cut.on) { cutClearTimers(); cut.on = false; cut.phase = 0; if (cut.el) cut.el.classList.remove('is-on', 'is-out'); body.classList.remove('v2-cutting'); }
+    if (lenis) { lenis.start(); lenis.scrollTo(0, { immediate: true, force: true }); }
+    window.scrollTo(0, 0);
+    smoothP = 0; decTargetP = null;
+    lockGate(); updateDom(0); needsRender = true;
   }
   // data-jump holds a chapter KEY ("styx"), resolved to its current index
   function jumpIndex(el) {
@@ -1724,8 +2213,90 @@
   }
   function navTo(ci) {
     if (ci === 0) { goGate(); return; }
-    if (gate.locked) { enterGreek(JUMPS[ci]); return; }
-    scrollToProgress(JUMPS[ci]);
+    var dest = guidedOn() ? restAt(ci) : JUMPS[ci];
+    if (gate.locked) { enterRealm(dest); return; }
+    smokeJump(dest);
+  }
+
+  /* ---- v2 smoke cut: chapter jumps billow ash over the stage, land instantly underneath, then clear.
+     No intermediate chapter, lore or title is ever drawn; the destination title writes itself in as the smoke thins. */
+  var CUT_IN = RM ? 170 : 440, CUT_WAIT = 600, CUT_OUT = RM ? 240 : 520;
+  var cut = { on: false, phase: 0, p: 0, t: 0, timer: 0, raf: 0, el: null };
+  function cutEl() {
+    if (cut.el) return cut.el;
+    var e = document.createElement('div');
+    e.className = 'v2-smoke' + (RM ? ' is-rm' : '');
+    e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<b></b><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+    stage.appendChild(e);
+    cut.el = e; return e;
+  }
+  function cutFrameReady(p) {
+    var ci = chapterAt(p), ch = CHAPTERS[ci];
+    if (p >= PULL_END - 0.001 || ci >= CI.web) return !!(STILLS[FATES_BG] && STILLS[FATES_BG].bm) || !FATES_BG;
+    if (!ch.seq || !SEQS[ch.seq]) return true;
+    var j = nearestBmIdx(ch.seq, Math.round(chapterFrame(ci, p) * (FRAMES - 1)));
+    return j >= 0 && Math.abs(j - Math.round(chapterFrame(ci, p) * (FRAMES - 1))) <= 1;
+  }
+  function cutClearTimers() { clearTimeout(cut.timer); cancelAnimationFrame(cut.raf); }
+  function ciIsFinale(p) { return Math.abs(p - PULL_END) < 0.00001; }
+  function smokeJump(p) {
+    nativeHoldY = null;
+    if (typeof guide !== 'undefined' && guide) cancelGuide();
+    cut.finish = false;
+    if (guidedOn() && p > 0) {
+      // Normalize explicit chapter destinations to the corresponding rest point.
+      var destCi = chapterAt(p);
+      if (destCi >= 1 && (Math.abs(p - JUMPS[destCi]) < 0.00001)) p = restAt(destCi);
+    }
+    if (gate.locked || gate.entering) { scrollToProgress(p); return; }
+    if (cut.on && cut.phase === 1) { cut.p = p; cutLand(); return; }   // already covered: just re-aim underneath
+    if (typeof finLock !== 'undefined' && finLock !== null) releaseFinLock(true);   // the draw keeps running on its own clock
+    cutClearTimers();
+    var e = cutEl();
+    cut.on = true; cut.phase = 0; cut.p = p;
+    decTargetP = p; prefetchFor(p);                    // start decoding the destination while the smoke rises
+    if (lenis) lenis.stop();
+    body.classList.add('v2-cutting');
+    if (window.ISMV2 && ISMV2.cutTitle) ISMV2.cutTitle(-1);
+    e.classList.remove('is-out'); void e.offsetWidth; e.classList.add('is-on');
+    cut.timer = setTimeout(cutLand, CUT_IN);
+  }
+  function cutLand() {
+    cutClearTimers();
+    cut.phase = 1;
+    var p = cut.p;
+    var playFinale = guidedOn() && !RM && ciIsFinale(p) && !cut.finish;
+    var preFin = { s: fin.state, t: fin.t };
+    scrollToProgress(p, true);
+    // A guided jump to the finale plays it only if it has not started; a running or finished web is never restarted.
+    if (playFinale && preFin.s !== 'done') { fin.state = preFin.s; fin.t = preFin.t; }
+    if (!lenis) window.scrollTo(0, p * maxScroll());
+    smoothP = p; decTargetP = p;
+    var ci = chapterAt(p);
+    if (window.ISMV2 && ISMV2.cutReset) ISMV2.cutReset();
+    if (window.ISMV2 && ISMV2.cutTitle) ISMV2.cutTitle(ci, true);
+    updateDom(p); needsRender = true;
+    cut.t = performance.now();
+    (function wait() {
+      if (!cut.on || cut.phase !== 1) return;
+      if (cutFrameReady(cut.p) || performance.now() - cut.t > CUT_WAIT) { cutClear(); return; }
+      cut.raf = requestAnimationFrame(wait);
+    })();
+  }
+  function cutClear() {
+    cutClearTimers();
+    cut.phase = 2;
+    var e = cutEl();
+    render(cut.p);
+    e.classList.remove('is-on'); e.classList.add('is-out');
+    if (window.ISMV2 && ISMV2.cutTitle) ISMV2.cutTitle(chapterAt(cut.p), false);
+    if (lenis && !gate.locked && modal.hidden && forge.hidden && !wDrag && !(window.ISMGrimoire && ISMGrimoire.isOpen && ISMGrimoire.isOpen())) lenis.start();
+    cut.timer = setTimeout(function () {
+      cut.on = false; cut.phase = 0;
+      e.classList.remove('is-out');
+      body.classList.remove('v2-cutting');
+    }, CUT_OUT);
   }
 
   /* ------------------------------------------------------------------ *
@@ -1734,7 +2305,445 @@
   var lastP = -1;
   var revealedVerdict = false, revealedReel = false;
   function chapterLocal(ci, p) { return (p - BOUNDS[ci]) / (BOUNDS[ci + 1] - BOUNDS[ci]); }
-  function finaleP(p) { return range(p, PULL_END, 1); }
+  /* The finale web draws itself on a clock once the camera pull-back is done (not scrubbed by scroll).
+   * fin.t runs 0..1 over FIN_DUR; any input, a jump to the finale, or reduced motion finishes it at once. */
+  var FIN_DUR = 4800;
+  var fin = { state: RM ? 'done' : 'idle', t: RM ? 1 : 0, start: 0 };
+  function finishFinale() {
+    fin.state = 'done'; fin.t = 1; needsRender = true;
+    if (typeof finLock !== 'undefined') releaseFinLock(false);
+    if (smoothP !== null) { updateDom(smoothP); lastP = smoothP; } // reel + caption, even if the scroll is standing still
+  }
+  /* ---- guided rest stops, finale glide and input lock ---- */
+  if (typeof window.ISM_GUIDED !== 'boolean') {
+    // Free scrolling is the default; guided rest stops are an opt-in setting.
+    window.ISM_GUIDED = false;
+    try { window.ISM_GUIDED = localStorage.getItem('ism-guided') === '1'; } catch (e) {}
+  }
+  var freeQuery = /(?:^|[?&])free=1(?:&|$)/.test(location.search);
+  function guidedOn() { return window.ISM_GUIDED === true && !freeQuery; }
+  function setGuided(on) {
+    if (guide.on) cancelGuide();
+    window.ISM_GUIDED = !!on;
+    freeQuery = false;
+    try { localStorage.setItem('ism-guided', on ? '1' : '0'); } catch (e) {}
+    try {
+      var u = new URL(location.href);
+      if (u.searchParams.has('free')) { u.searchParams.delete('free'); history.replaceState(history.state, '', u.href); }
+    } catch (e) {}
+    guideGesture = false; guideAcc = 0; guideEnd = -10000;
+    if (!gate.locked && !gate.entering && getProgress() < journeyTop()) {
+      stopNow(journeyTop() * maxScroll()); smoothP = journeyTop(); updateDom(smoothP);
+    }
+    needsRender = true;
+  }
+  function restAt(ci) {
+    if (ci >= CI.web) return PULL_END;
+    ci = Math.max(1, ci);
+    var local = ci === CI_LAST ? 0.52 : 0.46;
+    return BOUNDS[ci] + (BOUNDS[ci + 1] - BOUNDS[ci]) * local;
+  }
+  function journeyTop() {
+    return guidedOn() ? restAt(1) : BOUNDS[1] + (BOUNDS[2] - BOUNDS[1]) * 0.30;
+  }
+  var guide = { on: false, from: 0, to: 0, ci: 0, origin: 0, start: 0, dur: 0, kind: '' };
+  var guideEnd = -10000, guideWheelT = -10000, guideWheelDir = 0, guideAcc = 0, guideGesture = false;
+  var finLock = null;
+  var touchGuide = null;
+  function stopNow(y) {
+    if (lenis) {
+      lenis.scrollTo(y, { immediate: true, force: true });
+      // Lenis skips a jump when its own target already matches, even if native scrolling moved the page.
+      if (Math.abs(window.scrollY - Math.round(y)) > 1) {
+        window.scrollTo(0, y);
+        lenis.reset();
+      }
+    } else window.scrollTo(0, y);
+  }
+  function overlayOpen() {
+    return !modal.hidden || !forge.hidden || body.classList.contains('ism-grim-open') ||
+      !!(window.ISMGrimoire && ISMGrimoire.isOpen && ISMGrimoire.isOpen());
+  }
+  function closestEl(t, sel) {
+    if (!t) return null;
+    if (t.nodeType !== 1) t = t.parentElement;
+    return t && t.closest ? t.closest(sel) : null;
+  }
+  function excluded(t) {
+    return overlayOpen() || !!closestEl(t, '.ism-grim, .ism-nav__drawer, #modal, #forge, .reel__track, [data-lenis-prevent], input, textarea, select, [contenteditable="true"]');
+  }
+  function cancelGuide() {
+    if (!guide || !guide.on) return;
+    guide.on = false;
+    guideEnd = performance.now();
+    if (lenis) stopNow(window.scrollY);
+    if (guide.fade) { guide.fade.remove(); guide.fade = null; }
+  }
+  function guideProgress(now) {
+    var u = clamp((now - guide.start) / guide.dur, 0, 1);
+    return guide.from + (guide.to - guide.from) * easeInOut(u);
+  }
+  function beginGuide(to, ci, kind) {
+    var now = performance.now();
+    nativeHoldY = null;
+    var from = getProgress();
+    var origin = guide.on ? guide.origin : chapterAt(from);
+    guide.on = true; guide.from = from; guide.to = to; guide.ci = ci; guide.origin = origin;
+    guide.start = now; guide.kind = kind || 'guided';
+    var distance = Math.abs(to - from) / ((BOUNDS[2] - BOUNDS[1]));
+    guide.dur = clamp(1600 + Math.max(0, distance - 1) * 400, 1600, 2400);
+    if (kind === 'finale') guide.dur = 1600;
+    decTargetP = null;
+    if (RM) {
+      var fade = document.createElement('div');
+      fade.setAttribute('aria-hidden', 'true');
+      fade.style.cssText = 'position:fixed;inset:0;background:#050507;opacity:0;z-index:80;pointer-events:none;transition:opacity .16s ease';
+      document.body.appendChild(fade); guide.fade = fade;
+      void fade.offsetWidth; fade.style.opacity = '1';
+      guide.rmDone = false;
+      decodeDestination(to);
+      return;
+    }
+    guide.rmDone = false;
+    if (lenis) lenis.scrollTo(to * maxScroll(), { duration: guide.dur / 1000, lerp: 0.075, lock: false, force: true, easing: easeInOut });
+  }
+  function decodeDestination(to) {
+    planDecode(to, true);
+  }
+  function endGuide() {
+    var g = guide;
+    stopNow(g.to * maxScroll());
+    smoothP = g.to;
+    updateDom(smoothP);
+    g.on = false; guideEnd = performance.now();
+    needsRender = true;
+    if (g.fade) {
+      var f = g.fade; g.fade = null;
+      render(smoothP);
+      f.style.opacity = '0';
+      setTimeout(function () { f.remove(); }, 220);
+    }
+  }
+  function guideStep(dir) {
+    var p = guide.on && !RM && performance.now() - lastUncancelable < 300 ? guideProgress(performance.now()) : (!guide.on && performance.now() - lastUncancelable < 50 ? controlledY / maxScroll() : getProgress());
+    var candidates = [];
+    for (var i = 1; i <= CI.web; i++) candidates.push(i);
+    var dest = -1;
+    if (guide.on) {
+      if (guide.kind === 'finale' && dir < 0) { dest = CI_LAST; }
+      else if (dir < 0 && guide.to > guide.from) {
+        // Reverse a downward glide toward the rest point behind the current position.
+        dest = -1;
+        for (var j = candidates.length - 1; j >= 0; j--) {
+          if (restAt(candidates[j]) <= p + 0.001) { dest = candidates[j]; break; }
+        }
+        if (dest < 0) dest = 1;
+      } else return;
+    } else if (dir < 0 && p > PULL_END + 0.0012) {
+      // From anywhere in the completed finale, going back returns to Hades.
+      dest = CI_LAST;
+    } else if (dir > 0) {
+      for (var a = 0; a < candidates.length; a++) if (restAt(candidates[a]) > p + 0.0012) { dest = candidates[a]; break; }
+    } else {
+      for (var b2 = candidates.length - 1; b2 >= 0; b2--) if (restAt(candidates[b2]) < p - 0.0012) { dest = candidates[b2]; break; }
+    }
+    if (dest < 0) return;
+    beginGuide(restAt(dest), dest, dest === CI.web ? 'finale' : 'guided');
+  }
+  function acquireFinLock() {
+    if (finLock !== null) return;
+    var lp = getProgress();
+    // Hold the settled finale start, unless the visitor dragged slightly beyond it.
+    if (guide.on && guide.ci === CI.web) lp = PULL_END;
+    else if (Math.abs(lp - PULL_END) < 0.003) lp = PULL_END;
+    finLock = lp * maxScroll();
+    stopNow(finLock);
+  }
+  function releaseFinLock(explicit) {
+    if (finLock === null) return;
+    var held = finLock;
+    finLock = null;
+    if (!explicit) {
+      stopNow(held);
+      controlledY = held;
+      nativeHoldY = held;
+      nativeHoldUntil = performance.now() + 300;
+    } else nativeHoldY = null;
+    if (!explicit) { finTail = true; guideEnd = performance.now(); guideGesture = true; guideWheelT = performance.now(); }
+  }
+  /* The lock only binds while the visitor is AT the finale. Scrolling up releases it (the draw keeps running on its
+   * own clock); coming back down re-acquires it, without restarting, if the draw is still going. */
+  var finUpT = -10000, finLeft = false;
+  function finHeld() { return fin.state === 'running' && finLock !== null; }
+  function finUpRelease() {
+    finUpT = now_();
+    finLeft = false;
+    tap = null;
+    releaseFinLock(true);
+    freeCancel = true; finTail = false; nativeHoldY = null;
+    guideGesture = false; guideAcc = 0; guideEnd = -10000;
+  }
+  function tickFinale(now, p) {
+    if (fin.state === 'idle') {
+      if (p >= PULL_END - 0.0005 && isCh(currentChapter, 'web') && !(guide.on && guide.ci === CI.web)) {
+        fin.state = 'running'; fin.start = now; fin.t = 0; acquireFinLock();
+      }
+    } else if (fin.state === 'running') {
+      fin.t = clamp((now - fin.start) / FIN_DUR, 0, 1);
+      if (fin.t >= 1) { fin.state = 'done'; releaseFinLock(false); }
+      else if (finLock === null) {
+        // Away from the finale: the draw carries on untouched. Back at it: hold the lock again (never restart).
+        if (p < PULL_END - 0.006) finLeft = true;
+        if (p >= PULL_END - 0.0005 && isCh(currentChapter, 'web') && !guide.on && !cut.on &&
+            (finLeft || now - finUpT > 600)) { acquireFinLock(); finLeft = false; }
+      }
+    }
+  }
+  function now_() { return performance.now(); }
+  var tap = null;
+  function finaleSkip(e) {
+    if (!finHeld()) {   // only a deliberate skip on the finale itself; never from the scene it was left behind
+      tap = null; return;
+    }
+    var interactive = closestEl(e.target, '.ism-settings, #reel, #modal');
+    if (interactive) {
+      // Keyboard activation of a reel card or the Follow link must use that control.
+      if (e.type !== 'keydown' || e.key !== 'Escape' || closestEl(e.target, '#modal')) {
+        tap = null; return;
+      }
+    }
+    if (e.type === 'keydown') {
+      if ((e.key === 'Escape' || e.key === 'Enter') && !overlayOpen()) {
+        e.preventDefault(); e.stopPropagation(); finishFinale();
+      }
+      return;
+    }
+    if (e.type === 'pointerdown') {
+      if (e.button !== 0) return;
+      tap = { x: e.clientX, y: e.clientY, t: now_(), id: e.pointerId };
+      return;
+    }
+    if (e.type === 'pointercancel') { tap = null; return; }
+    if (e.type === 'pointerup' && tap) {
+      var moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
+      tap = null;
+      if (moved < 12) finishFinale();
+    }
+  }
+  ['pointerdown', 'pointerup', 'pointercancel', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, finaleSkip, { passive: false, capture: true });
+  });
+  // Chromium can deliver the remainder of a latched wheel gesture as non-cancelable events.
+  // Restore the controlled position when that happens.
+  var controlledY = 0, nativeHoldY = null, nativeHoldUntil = 0, lastUncancelable = -10000;
+  function absorb(e) {
+    if (e.type === 'wheel' && !e.cancelable && !guide.on) {
+      var hold = finLock !== null ? finLock : nativeHoldY !== null ? nativeHoldY : controlledY;
+      nativeHoldY = hold; nativeHoldUntil = performance.now() + 300;
+      stopNow(hold);
+    }
+    if (e.cancelable) e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+  var freeDir = 0, freeCancel = false, finTail = false;
+  window.addEventListener('pointerdown', function () {
+    if (!finHeld()) nativeHoldY = null;
+  }, { passive: true, capture: true });
+  window.addEventListener('wheel', function (e) {
+    if (e.ctrlKey) return;
+    if (!e.cancelable && !gate.locked && !excluded(e.target)) lastUncancelable = performance.now();
+    if (finHeld()) {
+      if (overlayOpen()) return;
+      if (closestEl(e.target, '#reelTrack') && (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey)) {
+        e.stopImmediatePropagation(); return;
+      }
+      var fdy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (fdy < -1 && Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.shiftKey) {
+        finUpRelease();          // scrolling up is always free: fall through to the normal handling below
+      } else {
+        guideWheelT = now_();
+        absorb(e); return;       // downward input still cannot skip the draw
+      }
+    }
+    if (gate.locked || gate.entering || gate.pendingLock || excluded(e.target)) return;
+    if (cut.on) { if (guidedOn()) { guideGesture = true; guideAcc = 0; guideWheelT = now_(); absorb(e); } return; }
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    var now = now_();
+    freeDir = dy;
+    if (finTail && fin.state !== 'running') {
+      var tailGap = now_() - guideWheelT;
+      guideWheelT = now_();
+      if (tailGap < 300) { absorb(e); return; }
+      finTail = false;
+    }
+    if (!guidedOn()) {
+      if (guide.on) {
+        absorb(e);
+        if (dy < -2) { cancelGuide(); freeCancel = true; }
+        return;
+      }
+      if (now - guideEnd < 300) { absorb(e); return; }
+      // A downward gesture approaching the final boundary starts the automatic glide.
+      var cur = getProgress(), start = BOUNDS[CI.web] - WIPE / 2;
+      if (dy > 0 && cur < PULL_END - .001) {
+        freeCancel = false;
+        if (cur + dy * .9 / maxScroll() >= start) {
+          absorb(e);
+          beginGuide(PULL_END, CI.web, 'finale');
+        }
+      }
+      return;
+    }
+    absorb(e);
+    var dir = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+    var gap = now - guideWheelT;
+    guideWheelT = now;
+    if (!dir) return;
+    if (guide.on) {
+      if (dir < 0 && guide.to > guide.from) {
+        guideAcc = guideAcc > 0 ? dy : guideAcc + dy;
+        if (guideAcc <= -12) { guideAcc = 0; guideStep(-1); guideWheelDir = dir; }
+      }
+      return;
+    }
+    if (gap > 300) { guideGesture = false; guideAcc = 0; }
+    if (now - guideEnd < 300 || guideGesture) return;
+    guideAcc += dy;
+    if (Math.abs(guideAcc) >= 8) {
+      var d = guideAcc > 0 ? 1 : -1;
+      guideAcc = 0; guideGesture = true; guideWheelDir = d;
+      guideStep(d);
+    }
+  }, { passive: false, capture: true });
+
+  var finaleReelTouch = null, finTouch = null;
+  window.addEventListener('touchstart', function (e) {
+    finTouch = null;
+    finaleReelTouch = finHeld() && closestEl(e.target, '#reelTrack') && e.touches[0] ?
+      { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    if (finHeld() && !overlayOpen()) {
+      touchGuide = null;
+      if (e.touches.length === 1) finTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY, up: false, base: 0, y0: 0, lastY: e.touches[0].clientY, lastT: now_(), v: 0 };
+      e.stopImmediatePropagation(); return;
+    }
+    if (!guidedOn() || gate.locked || gate.entering || excluded(e.target) || e.touches.length !== 1) { touchGuide = null; return; }
+    // Keep trial dragging available.
+    if (closestEl(e.target, '.aegis, .trident, .obol, #obol, #trident, [draggable="true"], .drop')) { touchGuide = null; return; }
+    var t = e.touches[0];
+    touchGuide = { x: t.clientX, y: t.clientY, used: guide.on || now_() - guideEnd < 300 };
+    e.stopImmediatePropagation();
+  }, { passive: false, capture: true });
+  window.addEventListener('touchmove', function (e) {
+    if (finTouch && finTouch.up) {
+      // A swipe that began on the locked finale and went upward: we drive the scroll ourselves for this gesture.
+      var ut = e.touches[0];
+      if (ut) {
+        var nt = now_(), dtm = nt - finTouch.lastT;
+        if (dtm > 0) finTouch.v = finTouch.v * 0.6 + ((ut.clientY - finTouch.lastY) / dtm) * 0.4;
+        finTouch.lastY = ut.clientY; finTouch.lastT = nt;
+        if (!guidedOn()) stopNow(Math.max(0, finTouch.base - (ut.clientY - finTouch.y0)));
+      }
+      absorb(e); e.stopImmediatePropagation(); return;
+    }
+    if (finHeld() && !overlayOpen()) {
+      var rt = e.touches[0];
+      if (finaleReelTouch && rt && Math.abs(rt.clientX - finaleReelTouch.x) > Math.abs(rt.clientY - finaleReelTouch.y)) {
+        e.stopImmediatePropagation(); return; // native horizontal scrolling in the episode reel
+      }
+      if (finTouch && rt && rt.clientY - finTouch.y > 10 && rt.clientY - finTouch.y > Math.abs(rt.clientX - finTouch.x)) {
+        // finger travelling down = page scrolling up: release the lock right away
+        finUpRelease();
+        finTouch.up = true; finTouch.base = window.scrollY; finTouch.y0 = rt.clientY; finTouch.lastY = rt.clientY; finTouch.lastT = now_();
+        if (guidedOn()) guideStep(-1);
+        absorb(e); e.stopImmediatePropagation(); return;
+      }
+      absorb(e); return;
+    }
+
+    if (guide.on && !guidedOn() && touchGuide === null) return;
+    if (!touchGuide) return;
+    absorb(e);
+    var t = e.touches[0]; if (!t) return;
+    var dy = touchGuide.y - t.clientY, dx = touchGuide.x - t.clientX;
+    if (guide.on && guide.to > guide.from && dy < -24 && Math.abs(dy) > Math.abs(dx)) {
+      touchGuide.used = true; guideStep(-1);
+    }
+  }, { passive: false, capture: true });
+  window.addEventListener('touchend', function (e) {
+    if (finTouch) {
+      var ft = finTouch; finTouch = null;
+      if (ft.up) {
+        e.stopImmediatePropagation();
+        if (e.cancelable) e.preventDefault();   // a swipe is never a tap
+        if (!guidedOn() && lenis && Math.abs(ft.v) > 0.05 && now_() - ft.lastT < 120) {
+          var ty = Math.max(journeyTop() * maxScroll(), window.scrollY - ft.v * 320);
+          lenis.scrollTo(ty, { duration: 0.9, lock: false, force: true, easing: function (t) { return 1 - Math.pow(1 - t, 3); } });
+        }
+        return;
+      }
+    }
+    if (finHeld() && !overlayOpen()) { touchGuide = null; e.stopImmediatePropagation(); return; }
+    if (!touchGuide) return;
+    var t = e.changedTouches[0], stt = touchGuide; touchGuide = null;
+    e.stopImmediatePropagation();
+    if (!t || stt.used) return;
+    var dy = stt.y - t.clientY, dx = stt.x - t.clientX;
+    if (Math.abs(dy) >= 35 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      guideStep(dy > 0 ? 1 : -1);
+      // Prevent the browser from treating a swipe ending on a button as a tap.
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false, capture: true });
+  window.addEventListener('touchcancel', function () { touchGuide = null; finTouch = null; }, { passive: true, capture: true });
+
+  // Free-mode finale glide: an upward swipe cancels it.
+  var freeTouchY = null;
+  window.addEventListener('touchstart', function (e) { freeTouchY = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (!guidedOn() && guide.on && freeTouchY !== null && e.touches[0] && e.touches[0].clientY - freeTouchY > 12) {
+      cancelGuide(); freeCancel = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (gate.locked || gate.entering || gate.pendingLock || excluded(e.target)) return;
+    var k = e.key;
+    var down = k === 'ArrowDown' || k === 'PageDown' || k === ' ';
+    var up = k === 'ArrowUp' || k === 'PageUp';
+    if (k === ' ' && e.shiftKey) { down = false; up = true; }
+    if (k === ' ' && closestEl(e.target, 'button, a, [role="button"], [role="slider"]')) return;
+    if (finHeld()) {
+      if (up || k === 'Home') finUpRelease();        // upward keys are free; handled below like any other scene
+      else { if (down || k === ' ') absorb(e); return; }
+    }
+    if (k === 'Home') {
+      absorb(e);
+      if (guidedOn() || !RM) { if (guidedOn()) beginGuide(journeyTop(), 1, 'guided'); else scrollToProgress(journeyTop(), false); }
+      else scrollToProgress(journeyTop(), true);
+      return;
+    }
+    if (!guidedOn()) {
+      if (guide.on && (up || down)) {
+        absorb(e);
+        if (up) { cancelGuide(); freeCancel = true; }
+      } else if (down && getProgress() >= BOUNDS[CI_LAST] && getProgress() < PULL_END &&
+                 getProgress() > BOUNDS[CI.web] - WIPE) {
+        absorb(e); freeCancel = false; beginGuide(PULL_END, CI.web, 'finale');
+      }
+      return;
+    }
+    if (!down && !up) return;
+    absorb(e);
+    if (cut.on || e.repeat) return;
+    if (guide.on) {
+      if (up && guide.to > guide.from) guideStep(-1);
+      return;
+    }
+    if (now_() - guideEnd < 300) return;
+    guideStep(down ? 1 : -1);
+  }, { passive: false, capture: true });
 
   function updateDom(p) {
     var ci = chapterAt(p);
@@ -1748,7 +2757,7 @@
       var lp = chapterLocal(idx, p);
       var o;
       if (idx === 0) o = 1 - range(p, 0.008, BOUNDS[1] - WIPE / 2);
-      else if (isCh(idx, 'hades')) o = range(lp, 0.1, 0.24) * (1 - range(p, WEB_B - WIPE / 2, WEB_B + 0.004));
+      else if (idx === CI_LAST) o = range(lp, 0.1, 0.24) * (1 - range(p, WEB_B - WIPE / 2, WEB_B + 0.004));
       else if (isCh(idx, 'web')) o = range(p, WEB_B + 0.012, PULL_END);
       else o = range(lp, 0.08, 0.18) * (1 - range(lp, 0.9, 0.99));
       var os = o.toFixed(3);
@@ -1759,8 +2768,9 @@
       // word-by-word reveal
       var words = captionSets[idx];
       if (words && words.length && live) {
-        var a = isCh(idx, 'hades') ? 0.12 : 0.1, b = isCh(idx, 'hades') ? 0.3 : 0.42, r;
-        if (isCh(idx, 'web')) r = range(finaleP(p), 0.02, 0.3) * words.length;
+        // v2: the whole paragraph is readable as soon as the title has settled (title settles at lp ≈ 0.26)
+        var a = idx === CI_LAST ? 0.1 : 0.08, b = idx === CI_LAST ? 0.22 : 0.2, r;
+        if (isCh(idx, 'web')) r = Math.max(range(fin.t, 0.0, 0.25), range(p, WEB_B + 0.006, WEB_B + 0.026)) * words.length;
         else r = range(lp, a, b) * words.length;
         for (var w = 0; w < words.length; w++) {
           var on = w < r;
@@ -1769,9 +2779,9 @@
       }
     });
 
-    // gate mist, styx mist (it starts rolling in as the Wendigo's snow is swept into it)
-    var SB = BOUNDS[CI.styx], CB = BOUNDS[CI.cerberus];
-    var fogO = 0.5 * (1 - range(p, 0.005, BOUNDS[1])) + 0.32 * range(p, SB - 0.012, SB + 0.027) * (1 - range(p, CB - 0.027, CB));
+    // gate mist, styx mist (it starts rolling in as the Crossroads mist is swept into it)
+    var SB = BOUNDS[CI_FOGA], CB = BOUNDS[CI_FOGB];
+    var fogO = 0.5 * (1 - range(p, 0.005, BOUNDS[1])) + RLM.fogAmount * range(p, SB - 0.012, SB + 0.027) * (1 - range(p, CB - 0.027, CB));
     var fs = fogO.toFixed(3);
     if (fs !== fogEl._o) {
       fogEl.style.opacity = fs; fogEl._o = fs;
@@ -1782,9 +2792,7 @@
 
     stage.classList.toggle('in-finale', p > WEB_B - 0.009);
     stage.classList.toggle('at-gate', p < BOUNDS[1] - WIPE / 2);
-
-    // the Frozen Threshold: cross it, or look back
-    frostCheck(ci, p);
+    document.documentElement.classList.toggle('ism-at-gate', p < BOUNDS[1] - WIPE / 2);   // realm palettes apply only inside the journey, never on the Hall of Realms
 
     // drop target follows Charon's skiff
     var lpS = chapterLocal(CI.styx, p);
@@ -1793,53 +2801,23 @@
     positionDrop();
 
     // verdict at Hades
-    var lpH = chapterLocal(CI.hades, p);
+    var lpH = IS_GREEK ? chapterLocal(CI.hades, p) : 0;
     if (lpH > 0.22 && lpH < 1.2 && !revealedVerdict) { revealedVerdict = true; inscribeVerdict(); }
     if (lpH < 0.05 && revealedVerdict) revealedVerdict = false;
     // reel in the finale
-    var fp = finaleP(p);
-    if (fp > 0.42 && !revealedReel) { revealedReel = true; $('#reel').classList.add('is-in'); }
-    if (fp < 0.2 && revealedReel) { revealedReel = false; $('#reel').classList.remove('is-in'); }
+    var showReel = (fin.state === 'running' || fin.state === 'done') && p > WEB_B - WIPE;   // hidden again once scrolled back to the previous scene
+    if (showReel && !revealedReel) { revealedReel = true; $('#reel').classList.add('is-in'); }
+    if (!showReel && revealedReel) { revealedReel = false; $('#reel').classList.remove('is-in'); }
 
     // HUD
     var pb = 'scaleX(' + p.toFixed(4) + ')';
     if (pb !== progressBar._t) { progressBar.style.transform = pb; progressBar._t = pb; }
     var at = altitudeText(p);
     if (at !== hudDepth._t) { hudDepth.textContent = at; hudDepth._t = at; }
-    skipBtn.classList.toggle('is-hidden', p > WEB_B + 0.054);
+    skipBtn.classList.toggle('is-hidden', p > WEB_B + 0.035);
   }
 
-  // Trial V — the Frozen Threshold. No choice to make: keep descending. Scroll back up once you are
-  // well inside it and it notices ("Do not look back"). Reaching the Styx marks it crossed.
-  var frost = { maxLp: 0, warned: false, armed: false, prev: 0 };
-  var frostIns = $('#frostInscription'), frostTrial = $('#trialFrost');
-  function frostCheck(ci, p) {
-    var lp = chapterLocal(CI.wendigo, p);
-    if (isCh(ci, 'wendigo')) {
-      // only a walk in from above counts, and only the visitor's own scrolling (not a rail/web jump)
-      if (frost.prev !== ci) { frost.armed = frost.prev < ci; frost.maxLp = lp; }
-      if (decTargetP !== null) frost.armed = false;
-      if (lp > frost.maxLp) frost.maxLp = lp;
-      if (frost.armed && !frost.warned && frost.maxLp > 0.3 && frost.maxLp - lp > 0.06 && lp > 0.12) lookedBack();
-    }
-    frost.prev = ci;
-    if (ci > CI.wendigo && !state.frost) {
-      state.frost = 'crossed';
-      setTrack('frost', 'Crossed', '#bfe0ff');
-      refreshVerdict();
-    }
-  }
-  function lookedBack() {
-    frost.warned = true;
-    if (frostIns) {
-      frostIns.textContent = 'You looked back. In the white, something stopped walking — and turned its skull toward you.';
-      frostIns.classList.remove('is-new'); void frostIns.offsetWidth; frostIns.classList.add('is-new');
-    }
-    if (frostTrial) frostTrial.classList.add('is-seen');
-    flash('rgba(190,220,255,.45)');
-    audio.hiss();
-    if (state.frost !== 'looked') { state.frost = 'looked'; setTrack('frost', 'Looked back', '#9fc6ee'); refreshVerdict(); }
-  }
+  // Trial V — the Crossroads lives with the other trials (see TRIAL V — Hecate below).
 
   function altitudeText(p) {
     if (p < BOUNDS[1] - WIPE / 2) return 'Choose';
@@ -1872,7 +2850,7 @@
     if (!el) return;
     $$('[data-thumb]', el).forEach(function (t) {
       if (t._set) return; t._set = true;
-      t.style.backgroundImage = "url('" + t.getAttribute('data-thumb') + "')";
+      t.style.backgroundImage = "url('" + t.getAttribute('data-thumb').replace('assets/desktop/', 'assets/thumbs/') + "')";
     });
   }
 
@@ -1888,22 +2866,25 @@
       d.classList.toggle('is-active', i === ci); d.classList.toggle('is-done', i < ci);
       if (i === ci) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
     });
-    if (ch.key === 'wendigo' && prevKey !== 'wendigo') { // the blizzard is already blowing when you arrive
-      var nSnow = Math.round(0.35 * CAP), mixW = chapterMix(ci);
-      for (var sI = 0; sI < nSnow; sI++) spawn('snow', mixW, true);
+    if (ch.key === 'hecate' && prevKey !== 'hecate') { // the crossroads mist is already drifting when you arrive
+      var nMist = Math.round(0.1 * CAP), mixW = chapterMix(ci);
+      for (var sI = 0; sI < nMist; sI++) spawn(sI % 3 === 0 ? 'mist' : 'ember', mixW, true);
     }
-    if (ch.key === 'styx' && prevKey === 'wendigo') snowToMist();
+    if (ch.key === 'styx' && prevKey === 'hecate') snowToMist();
     applyGrade(ci);
+    if (HOOKS.onChapter) HOOKS.onChapter(ci, ch.key, prevKey);
     // loading priority: current chapter around the frame we're on, then the next one
     if (ch.seq) {
       var fi = ci === 0 ? 0 : Math.round(chapterFrame(ci, getProgress()) * (FRAMES - 1));
       enqueueChapter(ci, fi, true);
       if (!SEQS[ch.seq].ok[0] && ch.still) still(ch.still); // fallback still while frames arrive
     }
-    if (ci + 1 < NCH) enqueueChapter(ci + 1, 0, false);
-    if (ci + 2 < NCH) enqueueFirst(ci + 2);
-    if (ci >= CI.cerberus) loadFinaleAssets();
-    loadThumbs(ci); loadThumbs(ci + 1);
+    // the gate looks ahead at nothing: a journey's files are only fetched once a realm has been chosen (warmJourney)
+    var gateIdle = ci === 0 && !journeyOn();
+    if (!gateIdle && ci + 1 < NCH) enqueueChapter(ci + 1, 0, false);
+    if (!gateIdle && ci + 2 < NCH) enqueueFirst(ci + 2);
+    if (ci >= CI_FIN) loadFinaleAssets();
+    loadThumbs(ci); if (!gateIdle) loadThumbs(ci + 1);
     pump();
     audio.chapter(ci);
   }
@@ -1911,39 +2892,35 @@
   /* ------------------------------------------------------------------ *
    * FINALE — the Greek thread web
    * ------------------------------------------------------------------ */
+  // the web's figures, threads and entrance timings come from the realm config (realms-data.js)
   // ch: the chapter (by key) a node returns to. x,y = desktop layout, mx,my = portrait layout.
-  var WEB_NODES = [
-    { id: 'zeus', ch: 'zeus', mx: 0.5, my: 0.0, name: 'Zeus', sub: 'King of the gods', x: 0.5, y: 0.1, d: 0.9, still: 'zeus', fx: 0.498, fy: 0.255, fr: 0.15, delay: 0.03 },
-    { id: 'athena', ch: 'athena', mx: 0.1, my: 0.24, name: 'Athena', sub: 'Born from Zeus', x: 0.17, y: 0.2, d: 0.6, still: 'athena', fx: 0.508, fy: 0.165, fr: 0.13, delay: 0.12 },
-    { id: 'poseidon', ch: 'poseidon', mx: 0.27, my: 0.56, name: 'Poseidon', sub: 'Lord of the sea', x: 0.33, y: 0.66, d: 0.8, still: 'poseidon', fx: 0.51, fy: 0.21, fr: 0.15, delay: 0.07 },
-    { id: 'medusa', ch: 'medusa', mx: 0.08, my: 0.92, name: 'Medusa', sub: 'The cursed gorgon', x: 0.07, y: 0.8, d: 0.5, still: 'medusa', fx: 0.583, fy: 0.33, fr: 0.2, delay: 0.18 },
-    { id: 'wendigo', ch: 'wendigo', mx: 0.38, my: 0.78, name: 'Wendigo', sub: 'The hunger between', x: 0.5, y: 0.93, d: 0.6, still: 'wendigo', fx: 0.389, fy: 0.255, fr: 0.085, delay: 0.22 },
-    { id: 'hades', ch: 'hades', mx: 0.73, my: 0.56, name: 'Hades', sub: 'King of the dead', x: 0.67, y: 0.66, d: 0.8, still: 'hades', fx: 0.576, fy: 0.3, fr: 0.15, delay: 0 },
-    { id: 'charon', ch: 'styx', mx: 0.9, my: 0.24, name: 'Charon', sub: 'Ferryman of the Styx', x: 0.86, y: 0.2, d: 0.55, still: 'styx', fx: 0.394, fy: 0.31, fr: 0.14, delay: 0.14 },
-    { id: 'cerberus', ch: 'cerberus', mx: 0.92, my: 0.92, name: 'Cerberus', sub: 'Hound of Hades', x: 0.93, y: 0.8, d: 0.65, still: 'cerberus', fx: 0.505, fy: 0.5, fr: 0.22, delay: 0.2 }
-  ];
+  var WEB = RLM.web;
+  var WEB_NODES = WEB.nodes;
+  var TRUNK_R = WEB.trunkR, OPEN_L = WEB.openL, OPEN_L_DEST = WEB.openLDest;
   var WEB_BY_ID = {};
   WEB_NODES.forEach(function (n, i) { n.ci = CI[n.ch]; WEB_BY_ID[n.id] = n; n.ph = i * 1.7; n.appear = 0; n.lit = 0; n.lx = 0; n.ly = 0; n.r = 40; });
-  var WEB_LINKS = [
-    { a: 'zeus', b: 'hades', label: 'Brothers', kind: 'gold', bow: -0.08, start: 0.1, dupe: true },
-    { a: 'poseidon', b: 'hades', label: 'Brothers', kind: 'gold', bow: 0.12, start: 0.14 },
-    { a: 'zeus', b: 'poseidon', label: 'Brothers', kind: 'gold', bow: -0.08, start: 0.18, dupe: true },
-    { a: 'zeus', b: 'athena', label: 'Father · Daughter', kind: 'gold', bow: -0.12, start: 0.24 },
-    { a: 'charon', b: 'hades', label: 'His Ferryman', kind: 'gold', bow: 0.1, start: 0.28 },
-    { a: 'hades', b: 'cerberus', label: 'His Hound', kind: 'gold', bow: -0.12, start: 0.32 },
-    { a: 'athena', b: 'medusa', label: 'Cursed · Rivals', kind: 'crimson', bow: 0.14, start: 0.38 },
-    { a: 'poseidon', b: 'medusa', label: 'In her Temple', kind: 'crimson', bow: 0.12, start: 0.44 },
-    { a: 'wendigo', b: 'cerberus', label: 'Monsters at the threshold', short: 'Monsters', kind: 'crimson', bow: 0.1, start: 0.5 }
-  ];
-  WEB_LINKS.forEach(function (L, i) { L.A = WEB_BY_ID[L.a]; L.B = WEB_BY_ID[L.b]; L.ph = i * 2.3; L.draw = 0; L.lit = 0; L.pts = []; for (var k = 0; k <= 28; k++) L.pts.push({ x: 0, y: 0 }); });
+  var WEB_LINKS = WEB.links;
+  // round-3 entrance: one gold thread draws first, then branches; each figure rides the curves outward;
+  // the second ring branches off the first; the cross-bonds weave during the 3D turn. [child, from, t0, t1]
+  var WEB_SLIDE = WEB.slide;
+  var WEB_CROSS = WEB.cross;
+  WEB_LINKS.forEach(function (L, i) { L.A = WEB_BY_ID[L.a]; L.B = WEB_BY_ID[L.b]; L.ph = i * 2.3; L.draw = 0; L.lit = 0; L.pts = []; for (var k = 0; k <= 28; k++) L.pts.push({ x: 0, y: 0 });
+    L.dx = 0; L.dy = 0; L.vx = 0; L.vy = 0; L.gu = 0.5; L.gx = 0; L.gy = 0; L.hover = 0; L.tension = 0; L.flash = 0; L.landed = false; });
+  WEB_NODES.forEach(function (n) { n.hx = n.hy = n.sx = n.sy = 0; });
+  WEB_SLIDE.forEach(function (sd) {
+    var n = WEB_BY_ID[sd[0]];
+    var L = WEB_LINKS.filter(function (k) { return k.a === sd[1] && k.b === sd[0]; })[0];
+    n.slide = sd; n.slideL = L; L.child = n;
+  });
+  WEB_LINKS.forEach(function (L) { if (!L.child) L.win = WEB_CROSS[L.a + '|' + L.b] || WEB_CROSS[L.b + '|' + L.a] || [0.7, 0.9]; });
 
   var webEl = $('#web'), webNodesEl = $('#webNodes'), webCanvas = $('#webCanvas'), finaleEl = $('.ch.finale');
   var wctx = webCanvas.getContext('2d');
   var webRect = { left: 0, top: 0, width: 1, height: 1 };
-  var WDPR = 1;
+  var WDPR = 1, webCanvasAllocated = false;
   var webPtr = { x: 0, y: 0, tx: 0, ty: 0 };
   var webHover = null;
-  var GOLD = [220, 170, 90], GOLD_HI = [255, 232, 186], CRIM = [214, 38, 44], CRIM_HI = [255, 150, 120];
+  var GOLD = WEB.gold, GOLD_HI = WEB.goldHi, CRIM = WEB.crim, CRIM_HI = WEB.crimHi;
 
   function makeGlow(rgb) {
     var c = document.createElement('canvas'); c.width = c.height = 96;
@@ -1956,18 +2933,19 @@
     g.fillStyle = gr; g.fillRect(0, 0, 96, 96);
     return c;
   }
-  var SPR_GOLD = makeGlow([220, 170, 90]), SPR_CRIM = makeGlow([235, 60, 40]);
+  var SPR_GOLD = makeGlow(WEB.sprGold), SPR_CRIM = makeGlow(WEB.sprCrim);
 
   WEB_NODES.forEach(function (n) {
     var el = document.createElement('button');
     el.type = 'button';
     el.className = 'wnode';
     el.setAttribute('data-node', n.id);
-    el.setAttribute('data-cursor', 'Return');
+    var toGrim = WEB.nodeOpens === 'grimoire';
+    el.setAttribute('data-cursor', toGrim ? 'Open' : 'Return');
     var label = n.ch === 'hades' ? 'the Throne of Hades' : CHAPTERS[n.ci].name;
-    el.setAttribute('aria-label', n.name + ', ' + n.sub + ' — return to ' + label);
+    el.setAttribute('aria-label', toGrim ? n.name + ', ' + n.sub + ' — ' + (RLM.finale && RLM.finale.nodeAction || 'open their Grimoire entry') : n.name + ', ' + n.sub + ' — return to ' + label);
     el.innerHTML = '<span class="wnode__halo" aria-hidden="true"></span>' +
-      '<canvas class="wnode__face" aria-hidden="true"></canvas>' +
+      '<span class="wnode__face" aria-hidden="true"></span>' +
       '<span class="wnode__label" aria-hidden="true"><b>' + n.name + '</b><small>' + n.sub + '</small></span>';
     el.addEventListener('mouseenter', function () { webHover = n.id; });
     el.addEventListener('mouseleave', function () { if (webHover === n.id) webHover = null; });
@@ -1976,55 +2954,252 @@
     el.addEventListener('click', function () {
       audio.unlockSfx(); audio.choice(1.2);
       n.pluck = 1;
-      scrollToProgress(JUMPS[n.ci]);
+      if (toGrim && window.ISMGrimoire && ISMGrimoire.openEntry) ISMGrimoire.openEntry(n.entry || n.id);   // Japanese: a node opens that figure's Grimoire entry
+      else smokeJump(JUMPS[n.ci]);
     });
     webNodesEl.appendChild(el);
     n.el = el;
     n.face = $('.wnode__face', el);
   });
 
+  // These small portraits are independent of scene stills and are never evicted.
+  function loadMedallion(n) {
+    if (n.portrait || !n.face) return;
+    var img = new Image();
+    var tries = 0;
+    n.portrait = img;
+    img.decoding = 'async';
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.draggable = false;
+    img.className = 'wnode__portrait';
+    img.onload = function () {
+      n.painted = true;
+      n.el.classList.add('is-ready');
+      needsRender = true;
+    };
+    img.onerror = function () {
+      if (tries++ < 2) setTimeout(function () { img.src = img.getAttribute('data-src') + '?retry=' + tries; }, 500 * tries);
+      else {
+        // Last-resort fallback to the scene still; only attach it if it exists.
+        var rec = still(n.still, function (fallback) {
+          if (!fallback) return;
+          img.onerror = null;
+          img.src = fallback.src;
+          img.style.objectFit = 'none';
+          // Keep the fallback crop consistent with the original medallion framing.
+          img.onload = function () { positionFallbackPortrait(n); n.painted=true; n.el.classList.add('is-ready'); };
+          positionFallbackPortrait(n);
+        });
+      }
+    };
+    img.setAttribute('data-src', 'assets/thumbs/node-' + n.id + '.webp');
+    n.face.appendChild(img);
+    img.src = img.getAttribute('data-src');
+  }
+  function positionFallbackPortrait(n) {
+    var img=n.portrait, size=n.face.clientWidth;
+    if (!img || !img.naturalWidth) return;
+    var fullH=size/(2*n.fr), fullW=fullH*img.naturalWidth/img.naturalHeight;
+    img.style.objectFit='fill'; img.style.width=fullW+'px'; img.style.height=fullH+'px';
+    img.style.left=(size/2-n.fx*fullW)+'px'; img.style.top=(size/2-n.fy*fullH)+'px';
+  }
   function paintMedallion(n, img) {
-    if (!img || !n.face) return;
-    var size = Math.max(32, Math.round((n.r || 40) * 2 * Math.min(2, window.devicePixelRatio || 1)));
-    var c = n.face;
-    c.width = c.height = size;
-    var g = c.getContext('2d');
-    var ih = img.naturalHeight, iw = img.naturalWidth;
-    var rr = n.fr * ih;
-    g.save();
-    g.beginPath(); g.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); g.clip();
-    g.drawImage(img, n.fx * iw - rr, n.fy * ih - rr, rr * 2, rr * 2, 0, 0, size, size);
-    var v = g.createRadialGradient(size / 2, size * 0.42, size * 0.2, size / 2, size / 2, size / 2);
-    v.addColorStop(0, 'rgba(5,5,7,0)');
-    v.addColorStop(1, 'rgba(5,5,7,.55)');
-    g.fillStyle = v; g.fillRect(0, 0, size, size);
-    g.restore();
-    n.painted = true;
-    n.el.classList.add('is-ready');
+    loadMedallion(n);
+  }
+
+  /* ---- finale layout fit: the head sheds pieces (caption, legend, kicker, then reel size) until everything fits ---- */
+  function fitFinale() {
+    var hd = $('.finale__head');
+    if (!hd || !finaleEl || !webEl) return;
+    var cl = finaleEl.classList, T = ['fin-t1', 'fin-t2', 'fin-t3', 'fin-t4'], i;
+    T.forEach(function (t) { cl.remove(t); });
+    var mob = window.matchMedia('(max-width: 720px)').matches;
+    function fits() {
+      var wr = webEl.getBoundingClientRect();
+      if (mob) return wr.height >= Math.min(300, VH * 0.36);
+      return hd.getBoundingClientRect().bottom <= wr.bottom - 4;   // a clear gap above the reel
+    }
+    for (i = 0; i < T.length && !fits(); i++) cl.add(T[i]);
+  }
+  /* Box-based separation: every figure is its face square (+ its name plate on touch screens). Pushes overlapping
+   * pairs apart and keeps them inside B. Used once for the layout and every frame for the riding / turning web. */
+  var rxA = [0, 0, 0, 0], rxB = [0, 0, 0, 0];
+  function faceBox(o, out) { out[0] = o.x - o.r; out[1] = o.y - o.r; out[2] = o.x + o.r; out[3] = o.y + o.r; return out; }
+  function plateBox(o, out) { out[0] = o.x - o.lw / 2 - 2; out[1] = o.y + o.r + 1; out[2] = o.x + o.lw / 2 + 2; out[3] = o.y + o.r + o.lh + 3; return out; }
+  function sepBoxes(a, ra, b, rb, gap, k, B) {
+    var ox = Math.min(ra[2], rb[2]) - Math.max(ra[0], rb[0]) + gap, oy = Math.min(ra[3], rb[3]) - Math.max(ra[1], rb[1]) + gap;
+    if (ox <= 0 || oy <= 0) return;
+    var cxa = (ra[0] + ra[2]) / 2, cxb = (rb[0] + rb[2]) / 2, cya = (ra[1] + ra[3]) / 2, cyb = (rb[1] + rb[3]) / 2;
+    var sx = cxa === cxb ? (k % 2 ? 1 : -1) : (cxa < cxb ? 1 : -1), sy = cya === cyb ? (k % 2 ? 1 : -1) : (cya < cyb ? 1 : -1);
+    var vert = oy <= ox;
+    if (B && vert) {   // vertical way out blocked by the top / bottom edge: go sideways instead
+      var ya = a.y - sy * oy / 2, yb = b.y + sy * oy / 2;
+      if (ya < B.t + a.r || yb < B.t + b.r || ya > B.b - a.r - (a.lw ? a.lh + 4 : 0) || yb > B.b - b.r - (b.lw ? b.lh + 4 : 0)) vert = false;
+    }
+    if (!vert) { a.x -= sx * ox / 2; b.x += sx * ox / 2; }
+    else { a.y -= sy * oy / 2; b.y += sy * oy / 2; }
+  }
+  function relaxItems(it, B, iters, gap) {
+    var n = it.length, k, i, j, a, b, hx, lo, hi;
+    for (k = 0; k < iters; k++) {
+      for (i = 0; i < n; i++) {
+        a = it[i]; if (!a.on) continue;
+        for (j = i + 1; j < n; j++) {
+          b = it[j]; if (!b.on) continue;
+          sepBoxes(a, faceBox(a, rxA), b, faceBox(b, rxB), gap, i + j, B);
+          if (b.lw) sepBoxes(a, faceBox(a, rxA), b, plateBox(b, rxB), gap, i + j, B);
+          if (a.lw) sepBoxes(a, plateBox(a, rxA), b, faceBox(b, rxB), gap, i + j, B);
+          if (a.lw && b.lw) sepBoxes(a, plateBox(a, rxA), b, plateBox(b, rxB), gap, i + j, B);
+        }
+      }
+      for (i = 0; i < n; i++) {
+        a = it[i]; if (!a.on) continue;
+        hx = Math.max(a.r, a.lw / 2 + 2);
+        a.x = Math.max(B.l + hx, Math.min(B.r - hx, a.x));
+        lo = B.t + a.r; hi = B.b - a.r - (a.lw ? a.lh + 4 : 0);
+        a.y = Math.max(lo, Math.min(hi, a.y));
+      }
+      if (B.obs) for (i = 0; i < n; i++) {
+        a = it[i]; if (!a.on) continue;
+        for (j = 0; j < B.obs.length; j++) {
+          hx = B.obs[j];
+          rxB[0] = hx[0]; rxB[1] = hx[1]; rxB[2] = hx[2]; rxB[3] = hx[3];
+          faceBox(a, rxA); obsPush(a, rxA, rxB);
+          if (a.lw) { plateBox(a, rxA); obsPush(a, rxA, rxB); }
+        }
+        hx = Math.max(a.r, a.lw / 2 + 2);
+        a.x = Math.max(B.l + hx, Math.min(B.r - hx, a.x));
+        a.y = Math.max(B.t + a.r, Math.min(B.b - a.r - (a.lw ? a.lh + 4 : 0), a.y));
+      }
+    }
+  }
+  // push one figure fully clear of a fixed obstacle along the shorter way out
+  function obsPush(a, ra, ob) {
+    var ox = Math.min(ra[2], ob[2]) - Math.max(ra[0], ob[0]), oy = Math.min(ra[3], ob[3]) - Math.max(ra[1], ob[1]);
+    if (ox <= 0 || oy <= 0) return;
+    if (ox < oy) a.x += (ra[0] + ra[2]) / 2 < (ob[0] + ob[2]) / 2 ? -ox : ox;
+    else a.y += (ra[1] + ra[3]) / 2 < (ob[1] + ob[3]) / 2 ? -oy : oy;
+  }
+  var webRelax = [];
+  function relaxedClear(it, gap) {
+    var i, j, a, b;
+    for (i = 0; i < it.length; i++) {
+      a = it[i]; if (!a.on) continue;
+      for (j = i + 1; j < it.length; j++) {
+        b = it[j]; if (!b.on) continue;
+        faceBox(a, rxA); faceBox(b, rxB);
+        if (Math.min(rxA[2], rxB[2]) - Math.max(rxA[0], rxB[0]) > gap && Math.min(rxA[3], rxB[3]) - Math.max(rxA[1], rxB[1]) > gap) return false;
+        if (b.lw) { plateBox(b, rxB); if (Math.min(rxA[2], rxB[2]) - Math.max(rxA[0], rxB[0]) > gap && Math.min(rxA[3], rxB[3]) - Math.max(rxA[1], rxB[1]) > gap) return false; }
+        if (a.lw) { plateBox(a, rxA); faceBox(b, rxB); if (Math.min(rxA[2], rxB[2]) - Math.max(rxA[0], rxB[0]) > gap && Math.min(rxA[3], rxB[3]) - Math.max(rxA[1], rxB[1]) > gap) return false; }
+      }
+    }
+    return true;
+  }
+  function relaxWebNodes() {
+    var i, n, it, sc, f, tries = [1, 0.88, 0.76, 0.66];
+    var B = { l: webRect.left, t: webRect.top, r: webRect.left + webRect.width, b: webRect.top + webRect.height, obs: roRect ? [[roRect.left - 6, roRect.top - 6, roRect.right + 6, roRect.bottom + 6]] : null };
+    for (var k = 0; k < tries.length; k++) {
+      f = tries[k];
+      for (i = 0; i < WEB_NODES.length; i++) {
+        n = WEB_NODES[i]; sc = (n._sc || 1) * f;
+        it = webRelax[i] || (webRelax[i] = { x: 0, y: 0, r: 0, lw: 0, lh: 0, on: false });
+        it.x = n.sx; it.y = n.sy; it.r = n.r * sc;
+        it.lw = webLabelsShown && n.lw ? n.lw * sc : 0; it.lh = n.lh * sc;
+        it.on = n.appear > 0.05;
+      }
+      relaxItems(webRelax, B, 24, 3);
+      if (k === tries.length - 1 || relaxedClear(webRelax, 0.5)) break;
+    }
+    for (i = 0; i < WEB_NODES.length; i++) { WEB_NODES[i].sx = webRelax[i].x; WEB_NODES[i].sy = webRelax[i].y; WEB_NODES[i]._sc = (WEB_NODES[i]._sc || 1) * f; }
   }
 
   function resizeWeb() {
-    WDPR = Math.min(window.devicePixelRatio || 1, 2);
-    webCanvas.width = Math.round(VW * WDPR);
-    webCanvas.height = Math.round(VH * WDPR);
+    fitFinale();
+    WDPR = FXDPR;
+    var webW = webCanvasAllocated ? Math.round(VW * WDPR) : 1;
+    var webH = webCanvasAllocated ? Math.round(VH * WDPR) : 1;
+    if (webCanvas.width !== webW) webCanvas.width = webW;
+    if (webCanvas.height !== webH) webCanvas.height = webH;
     var r = webEl.getBoundingClientRect();
     webRect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) };
-    var nd = WEB_NODES[0].el.offsetWidth || 80;
+    // figure size: the stylesheet size, shrunk when the space left for the web is small
+    WEB_NODES.forEach(function (n) { n.el.style.removeProperty('--nd'); });
+    var nd0 = WEB_NODES[0].el.offsetWidth || 80;
+    var cell = Math.sqrt(webRect.width * webRect.height / WEB_NODES.length);
+    var nd = Math.max(34, Math.min(nd0, Math.round(cell * 0.5)));
+    if (nd < nd0) WEB_NODES.forEach(function (n) { n.el.style.setProperty('--nd', nd + 'px'); });
     var pad = nd / 2 + 4;
     var tall = webRect.height > webRect.width * 0.9; // portrait web: a taller, narrower layout
+    var items = [];
     WEB_NODES.forEach(function (n) {
       n.r = (n.el.offsetWidth || nd) / 2;
+      var lab = n.el.querySelector('.wnode__label');
+      n.lw = lab ? lab.offsetWidth : 0; n.lh = lab ? lab.offsetHeight : 0;
       var x = tall ? n.mx : n.x, y = tall ? n.my : n.y;
-      n.lx = pad + x * (webRect.width - pad * 2);
-      n.ly = pad + y * (webRect.height - pad * 2 - 18);
-      var rec = STILLS[n.still];
-      if (rec && rec.done && rec.img.naturalWidth) paintMedallion(n, rec.img);
+      var lwS = webLabelsShown ? n.lw : 0, lhS = webLabelsShown ? n.lh + 7 : 0, px = Math.max(pad, lwS / 2 + 4);
+      n.lx = clamp(pad + x * (webRect.width - pad * 2), px, webRect.width - px);
+      n.ly = clamp(pad + y * (webRect.height - pad * 2 - 18), n.r + 2, webRect.height - n.r - 2 - lhS);
+      items.push({ x: n.lx, y: n.ly, r: n.r, lw: lwS, lh: n.lh, on: true });
+      if (finaleRequested) loadMedallion(n);
+      if (n.portrait && n.portrait.style.objectFit === 'fill') positionFallbackPortrait(n);
     });
+    relaxItems(items, { l: 0, t: 0, r: webRect.width, b: webRect.height }, 40, 8);
+    WEB_NODES.forEach(function (n, i) { n.lx = items[i].x; n.ly = items[i].y; });
+    // thread labels must stay below the finale title / legend block
+    var hd = $('.finale__head');
+    if (hd) { var hr = hd.getBoundingClientRect(); webHead = [hr.left - 6, hr.top - 6, hr.right + 6, hr.bottom + 6]; } else webHead = null;
+    WEB_LINKS.forEach(function (L) { L.lab = -1; });
   }
+  // re-fit when the reel or the head change size after load (fonts, Japanese reel build, wrapped buttons)
+  (function () {
+    if (!window.ResizeObserver) return;
+    var raf = 0, last = '';
+    var ro = new ResizeObserver(function () {
+      var hd = $('.finale__head'), rl = $('#reel');
+      var sig = (hd ? hd.offsetHeight : 0) + '/' + (rl ? rl.offsetHeight : 0) + '/' + webEl.offsetHeight + '/' + webEl.offsetWidth;
+      if (sig === last || raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; last = ''; resizeWeb(); last = (hd ? hd.offsetHeight : 0) + '/' + (rl ? rl.offsetHeight : 0) + '/' + webEl.offsetHeight + '/' + webEl.offsetWidth; });
+    });
+    var hd0 = $('.finale__head'), rl0 = $('#reel');
+    if (hd0) ro.observe(hd0); if (rl0) ro.observe(rl0); ro.observe(webEl);
+  })();
+  var webHead = null, LAB_U = [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73, 0.2, 0.8], LAB_DY = [0, -1, 1, -2, 2], LAB_N = 45;
+  var labBoxes = [], roRect = null;
+  // label rect vs nodes (disc + name plate), the screen edges/title, and labels already placed this frame
+  function labCost(x, y, w, h) {
+    var l = x - w / 2, t = y - h / 2, r = l + w, b = t + h, cost = 0, i;
+    if (l < 4) cost += 4 - l; if (r > VW - 4) cost += r - VW + 4; if (webHead) { var hx = Math.min(r, webHead[2]) - Math.max(l, webHead[0]), hy = Math.min(b, webHead[3]) - Math.max(t, webHead[1]); if (hx > 0 && hy > 0) cost += Math.min(hx, hy) * 3; } if (b > VH - 4) cost += b - VH + 4;
+    // stay inside the space the layout gave the web (clear of the head, reel, Grimoire button, gauge)
+    if (l < webRect.left) cost += webRect.left - l; if (r > webRect.left + webRect.width) cost += r - webRect.left - webRect.width;
+    if (t < webRect.top) cost += webRect.top - t; if (b > webRect.top + webRect.height) cost += b - webRect.top - webRect.height;
+    for (i = 0; i < WEB_NODES.length; i++) {
+      var n = WEB_NODES[i]; if (n.appear < 0.3) continue;
+      var sc = n._sc || 1, nr = n.r * sc + 2;
+      var fx = Math.min(r, n.sx + nr) - Math.max(l, n.sx - nr), fy = Math.min(b, n.sy + nr) - Math.max(t, n.sy - nr);
+      if (fx > 0 && fy > 0) cost += Math.min(fx, fy) * 3;
+      if (n.lw && n.lh && webLabelsShown && !n._nl) {
+        var nl = n.sx - n.lw * sc / 2 - 3, nt = n.sy + n.r * sc + 2, nr2 = n.sx + n.lw * sc / 2 + 3, nb = nt + n.lh * sc + 4;
+        var ox = Math.min(r, nr2) - Math.max(l, nl), oy = Math.min(b, nb) - Math.max(t, nt);
+        if (ox > 0 && oy > 0) cost += Math.min(ox, oy) * 3;
+      }
+    }
+    for (i = 0; i < labBoxes.length; i += 4) {
+      var ox2 = Math.min(r, labBoxes[i + 2]) - Math.max(l, labBoxes[i]) + 3, oy2 = Math.min(b, labBoxes[i + 3]) - Math.max(t, labBoxes[i + 1]) + 3;
+      if (ox2 > 0 && oy2 > 0) cost += Math.min(ox2, oy2) * 3;
+    }
+    // keep thread labels clear of the depth readout on the right-hand rail
+    if (roRect) {
+      var ox3 = Math.min(r, roRect.right + 6) - Math.max(l, roRect.left - 6), oy3 = Math.min(b, roRect.bottom + 6) - Math.max(t, roRect.top - 6);
+      if (ox3 > 0 && oy3 > 0) cost += Math.min(ox3, oy3) * 3;
+    }
+    return cost;
+  }
+  var webLabelsShown = window.matchMedia ? window.matchMedia('(hover: none)').matches : false;
 
   function computeLink(L, t) {
     var A = L.A, B = L.B;
-    var ax = A.sx, ay = A.sy, bx = B.sx, by = B.sy;
+    var ax = A.hx, ay = A.hy, bx = B.hx, by = B.hy;   // the curve is laid between the figures' home positions
     var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
     var nx = -dy / len, ny = dx / len;
     var sway = RM ? 0 : Math.sin(t * 0.8 + L.ph) * len * 0.012 + Math.sin(t * 1.9 + L.ph * 2) * 1.2;
@@ -2032,12 +3207,17 @@
     var b = L.bow * len + sway + Math.sin(t * 30) * pluck * 10;
     var c1x = ax + dx * 0.33 + nx * b, c1y = ay + dy * 0.33 + ny * b;
     var c2x = ax + dx * 0.67 + nx * b * 0.85, c2y = ay + dy * 0.67 + ny * b * 0.85;
-    var n = L.pts.length - 1;
+    var n = L.pts.length - 1, gu = L.gu;
     for (var i = 0; i <= n; i++) {
       var u = i / n, iu = 1 - u;
-      L.pts[i].x = iu * iu * iu * ax + 3 * iu * iu * u * c1x + 3 * iu * u * u * c2x + u * u * u * bx;
-      L.pts[i].y = iu * iu * iu * ay + 3 * iu * iu * u * c1y + 3 * iu * u * u * c2y + u * u * u * by;
+      // round-3 harp string: the plucked point carries the displacement, easing to zero at both knots
+      var w = u < gu ? u / gu : (1 - u) / (1 - gu); w = Math.sin(clamp(w, 0, 1) * Math.PI / 2);
+      L.pts[i].x = iu * iu * iu * ax + 3 * iu * iu * u * c1x + 3 * iu * u * u * c2x + u * u * u * bx + L.dx * w;
+      L.pts[i].y = iu * iu * iu * ay + 3 * iu * iu * u * c1y + 3 * iu * u * u * c2y + u * u * u * by + L.dy * w;
     }
+    var ig = 1 - gu;
+    L.gx = ig * ig * ig * ax + 3 * ig * ig * gu * c1x + 3 * ig * gu * gu * c2x + gu * gu * gu * bx;
+    L.gy = ig * ig * ig * ay + 3 * ig * ig * gu * c1y + 3 * ig * gu * gu * c2y + gu * gu * gu * by;
     L.len = len;
   }
   function linkPt(L, u, out) {
@@ -2052,14 +3232,252 @@
   var webFontReady = false;
   if (document.fonts && document.fonts.load) document.fonts.load('600 11px Cinzel').then(function () { webFontReady = true; }, function () {});
 
+  /* ---- round-3 "Weaver's Threads" interaction: hover glow, pluck / drag like a harp string, ember bursts ---- */
+  var wDrag = null, wHoverL = null, webThrHover = false, wPx = { x: -1e4, y: -1e4, on: false }, webSparks = [], WSNAP = 96, WSTRETCH = 170;
+  function nearestLink(x, y, maxD) {
+    var best = null, bestD = maxD * maxD, bestU = 0.5;
+    for (var i = 0; i < WEB_LINKS.length; i++) {
+      var L = WEB_LINKS[i]; if (L.draw < 0.98) continue;
+      var pts = L.pts, n = pts.length - 1;
+      for (var j = 0; j < n; j++) {
+        var a = pts[j], b = pts[j + 1], vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
+        var tt = clamp(((x - a.x) * vx + (y - a.y) * vy) / l2, 0, 1), px = a.x + vx * tt - x, py = a.y + vy * tt - y, d2 = px * px + py * py;
+        if (d2 < bestD) { bestD = d2; best = L; bestU = (j + tt) / n; }
+      }
+    }
+    return best ? { L: best, u: clamp(bestU, 0.1, 0.9) } : null;
+  }
+  function webBurst(x, y, count, crim) {
+    for (var i = 0; i < count && webSparks.length < 64; i++) {
+      var a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 160;
+      webSparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0, max: 0.5 + Math.random() * 0.6, s: 6 + Math.random() * 10, crim: !!crim });
+    }
+  }
+  function webPhysics(dt) {
+    for (var i = 0; i < WEB_LINKS.length; i++) {
+      var L = WEB_LINKS[i];
+      if (wDrag && wDrag.L === L) {
+        var tx = wPx.x - L.gx, ty = wPx.y - L.gy, d = Math.hypot(tx, ty);
+        var f = d > 0 ? (WSTRETCH * (1 - Math.exp(-d / WSTRETCH))) / d : 0;
+        var ndx = tx * f, ndy = ty * f;
+        L.vx = (ndx - L.dx) / Math.max(dt, 0.001) * 0.4; L.vy = (ndy - L.dy) / Math.max(dt, 0.001) * 0.4;
+        L.dx = ndx; L.dy = ndy;
+        L.tension = clamp(Math.hypot(ndx, ndy) / WSNAP, 0, 1);
+        if (L.tension >= 1) {           // past the threshold the string snaps back and the bond lights up
+          linkPt(L, L.gu, tmpPt); webBurst(tmpPt.x, tmpPt.y, 24, L.kind !== 'gold');
+          L.flash = 1; endWebDrag();
+        }
+        continue;
+      }
+      var tdx = 0, tdy = 0;
+      if (wHoverL === L && !wDrag && !RM) { var hx = wPx.x - L.gx, hy = wPx.y - L.gy; if (Math.hypot(hx, hy) < 60) { tdx = hx * 0.22; tdy = hy * 0.22; } }
+      var ax = -520 * (L.dx - tdx) - 6.5 * L.vx, ay = -520 * (L.dy - tdy) - 6.5 * L.vy;
+      L.vx += ax * dt; L.vy += ay * dt; L.dx += L.vx * dt; L.dy += L.vy * dt;
+      L.tension *= 0.9; L.flash *= 0.94;
+      if (Math.abs(L.dx) < 0.01 && Math.abs(L.vx) < 0.01) { L.dx = 0; L.vx = 0; }
+      if (Math.abs(L.dy) < 0.01 && Math.abs(L.vy) < 0.01) { L.dy = 0; L.vy = 0; }
+    }
+  }
+  function endWebDrag() {
+    if (!wDrag) return;
+    wDrag = null;
+    if (lenis && !gate.locked && modal.hidden) lenis.start();
+    if (typeof cursorEl !== 'undefined' && cursorEl) cursorEl.classList.remove('is-drag');
+  }
+  function webInteractive() { return stage.classList.contains('in-finale') && fin.state !== 'running' && !document.body.classList.contains('ism-grim-open'); }
+  stage.addEventListener('pointermove', function (e) {
+    wPx.x = e.clientX; wPx.y = e.clientY; wPx.on = e.pointerType === 'mouse';
+  }, { passive: true });
+  stage.addEventListener('pointerleave', function () { wPx.on = false; wHoverL = null; });
+  stage.addEventListener('pointerdown', function (e) {
+    if (!webInteractive() || e.button > 0 || (e.target.closest && e.target.closest('.wnode, .reel, a, button'))) return;
+    var hit = nearestLink(e.clientX, e.clientY, e.pointerType === 'mouse' ? 16 : 26);
+    if (!hit) return;
+    wPx.x = e.clientX; wPx.y = e.clientY;
+    hit.L.gu = hit.u; wDrag = { L: hit.L };
+    if (lenis) lenis.stop();
+    if (typeof cursorEl !== 'undefined' && cursorEl) cursorEl.classList.add('is-drag');
+  });
+  window.addEventListener('pointerup', function () {
+    if (!wDrag) return;
+    var L = wDrag.L; if (Math.hypot(L.dx, L.dy) > 6) { linkPt(L, L.gu, tmpPt); webBurst(tmpPt.x, tmpPt.y, 8, L.kind !== 'gold'); }
+    L.vx = 0; L.vy = 0; endWebDrag();
+  });
+  window.addEventListener('pointercancel', endWebDrag);
+
+  /* ---- round-3 nd-5 "Weaver's Threads" 3D: hand-rolled perspective projection ----
+     During the auto-draw the whole constellation turns once in 3D perspective (yaw through a full
+     turn, with a pitch and roll swing) while the crimson cross-links weave in, then settles facing
+     front and stays locked there for readability, with only a subtle idle sway and pointer tilt.
+     Reduced motion: no rotation. Pure maths per frame; nothing is allocated or re-created. */
+  var webCam = { rx: 0, ry: 0, rz: 0, F: 3.2, cx: 0, cy: 0, R: 1, on: false };
+  var webProjOut = { x: 0, y: 0, k: 1, z: 0 };
+  function webProject(X, Y, Z, out) {
+    var c = Math.cos(webCam.ry), s = Math.sin(webCam.ry);
+    var x1 = X * c + Z * s, z1 = -X * s + Z * c;
+    c = Math.cos(webCam.rx); s = Math.sin(webCam.rx);
+    var y1 = Y * c - z1 * s, z2 = Y * s + z1 * c;
+    c = Math.cos(webCam.rz); s = Math.sin(webCam.rz);
+    var x2 = x1 * c - y1 * s, y2 = x1 * s + y1 * c;
+    var k = webCam.F / (webCam.F + z2);
+    out.x = webCam.cx + x2 * k * webCam.R;
+    out.y = webCam.cy + y2 * k * webCam.R;
+    out.k = k; out.z = z2;
+    return out;
+  }
+  function webEase(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function webDepthAlpha(k) { return clamp(0.38 + (k - 0.76) / 0.24 * 0.62, 0.32, 1.15); }
+  function updateWebCam(t) {
+    var C = webCam;
+    C.cx = webRect.left + webRect.width / 2;
+    C.cy = webRect.top + webRect.height / 2;
+    C.R = Math.max(webRect.width, webRect.height) * 0.5;
+    if (RM) { C.rx = C.ry = C.rz = 0; C.on = false; return; }
+    if (fin.state === 'running') {
+      var e = webEase(range(fin.t, 0.42, 1));
+      C.ry = e * Math.PI * 2 + webPtr.x * 0.06 * e;
+      C.rx = Math.sin(e * Math.PI) * 0.46 - webPtr.y * 0.05 * e;
+      C.rz = Math.sin(e * Math.PI * 2) * 0.09;
+    } else if (fin.state === 'done') {
+      // locked facing front: gentle idle sway + slight pointer tilt
+      C.ry = Math.sin(t * 0.21) * 0.035 + webPtr.x * 0.07;
+      C.rx = Math.sin(t * 0.16 + 1.3) * 0.02 - webPtr.y * 0.045;
+      C.rz = Math.sin(t * 0.13) * 0.008;
+    } else { C.rx = C.ry = C.rz = 0; }
+    C.on = Math.abs(C.rx) + Math.abs(C.ry) + Math.abs(C.rz) > 0.0005;
+  }
+
+  /* ---- round-3 nd-5 chapter 1: a single blazing gold thread from the spindle, splitting into trunks ---- */
+  function makeOpenThread(bow, ph) {
+    var th = { A: { x: 0, y: 0 }, B: { x: 0, y: 0 }, pts: [], bow: bow, ph: ph, draw: 0, alpha: 0, width: 1.9, landed: false };
+    for (var i = 0; i <= 30; i++) th.pts.push({ x: 0, y: 0 });
+    return th;
+  }
+  var openRoot = makeOpenThread(-0.22, 0.4), openL = makeOpenThread(0.02, 1.6), openR = makeOpenThread(-0.02, 2.8);
+  var openThreads = [openRoot, openL, openR];
+  var openHub = { x: 0, y: 0 }, openProj = { x: 0, y: 0, k: 1, z: 0 };
+  function openProject(x, y, out) {
+    if (webCam.on) { webProject((x - webCam.cx) / webCam.R, (y - webCam.cy) / webCam.R, 0, openProj); out.x = openProj.x; out.y = openProj.y; }
+    else { out.x = x; out.y = y; }
+    return out;
+  }
+  // nd-5 computeThread: cubic curve with the same gentle sway
+  function computeOpenThread(th, t) {
+    var A = th.A, B = th.B, dx = B.x - A.x, dy = B.y - A.y, len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    var sway = RM ? 0 : Math.sin(t * 0.8 + th.ph) * len * 0.012 + Math.sin(t * 1.9 + th.ph * 2) * 1.2;
+    var b = th.bow * len + sway;
+    var c1x = A.x + dx * 0.33 + nx * b, c1y = A.y + dy * 0.33 + ny * b;
+    var c2x = A.x + dx * 0.67 + nx * b * 0.85, c2y = A.y + dy * 0.67 + ny * b * 0.85;
+    var n = th.pts.length - 1;
+    for (var i = 0; i <= n; i++) {
+      var u = i / n, iu = 1 - u;
+      th.pts[i].x = iu * iu * iu * A.x + 3 * iu * iu * u * c1x + 3 * iu * u * u * c2x + u * u * u * B.x;
+      th.pts[i].y = iu * iu * iu * A.y + 3 * iu * iu * u * c1y + 3 * iu * u * u * c2y + u * u * u * B.y;
+    }
+  }
+  function openOut(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
+  function layoutOpening(t) {
+    if (RM || fin.state !== 'running') {
+      for (var z = 0; z < openThreads.length; z++) {
+        openThreads[z].draw = 0; openThreads[z].alpha = 0;
+        if (fin.state === 'idle') openThreads[z].landed = false;
+      }
+      return;
+    }
+    var f = fin.t, W = webRect.width, H = webRect.height;
+    var split = smooth(range(f, 0.16, 0.29));
+    var ch1Glow = 1 + 0.6 * smooth(range(f, 0.02, 0.10)) * (1 - split);
+    var rotDim = 1 - 0.32 * Math.sin(Math.PI * smooth(range(f, 0.42, 0.95)));
+    openProject(webRect.left + W * 0.48, webRect.top + H * 0.43, openHub);
+    openProject(webRect.left + W * 0.30, webRect.top + H * 0.02, openRoot.A);
+    openRoot.B.x = openHub.x; openRoot.B.y = openHub.y;
+    openRoot.draw = openOut(range(f, 0, 0.075));
+    openRoot.alpha = (1 - smooth(range(f, 0.55, 0.82))) * ch1Glow;
+    openRoot.width = 2.1;
+
+    var prime = openOut(range(f, 0.065, 0.17));
+    for (var k = 1; k <= 2; k++) {
+      var th = openThreads[k], left = k === 1;
+      var dest = left ? WEB_BY_ID[OPEN_L_DEST] : WEB_BY_ID[HUB];
+      th.A.x = openHub.x; th.A.y = openHub.y;
+      openProject(webRect.left + W * (left ? -0.03 : 1.03), webRect.top + H * (left ? 0.46 : 0.39), th.B);
+      th.B.x = clamp(th.B.x, 8, VW - 8);
+      th.B.x = lerp(th.B.x, dest.hx, split); th.B.y = lerp(th.B.y, dest.hy, split);
+      th.draw = prime;
+      th.alpha = ch1Glow * lerp(1, 0.9, split) * rotDim * (1 - smooth(range(f, 0.68, 0.96)));
+      th.width = lerp(2.1, 1.5, split);
+      th.bow = left ? lerp(0.02, 0.10, split) : lerp(-0.02, -0.10, split);
+    }
+    for (var i = 0; i < openThreads.length; i++) {
+      var o = openThreads[i];
+      computeOpenThread(o, t);
+      if (o.draw >= 0.999 && !o.landed) { o.landed = true; webBurst(o.B.x, o.B.y, 12, false); }
+    }
+  }
+  // progress along a figure's own labelled branch; first-ring figures reach it along the opening thread
+  function branchAlong(n, along) {
+    if (TRUNK_R.indexOf(n.id) >= 0) return clamp((along - 0.45) / 0.55, 0, 1);
+    return along;
+  }
+  function drawOpening(c, t, small) {
+    if (RM || fin.state !== 'running') return;
+    var f = fin.t, wv = small ? 0.75 : 1;
+    for (var i = 0; i < openThreads.length; i++) {
+      var th = openThreads[i];
+      if (th.draw <= 0.001 || th.alpha <= 0.01) continue;
+      var n = th.pts.length - 1, end = th.draw * n, m = Math.floor(end), fr = end - m, pts = th.pts;
+      c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+      for (var j = 1; j <= m && j <= n; j++) c.lineTo(pts[j].x, pts[j].y);
+      var hx = pts[Math.min(m, n)].x, hy = pts[Math.min(m, n)].y;
+      if (fr > 0 && m < n) { hx = pts[m].x + (pts[m + 1].x - pts[m].x) * fr; hy = pts[m].y + (pts[m + 1].y - pts[m].y) * fr; c.lineTo(hx, hy); }
+      var a = th.alpha;
+      c.strokeStyle = rgba(GOLD, a * 0.09); c.lineWidth = th.width * 10 * wv; c.stroke();
+      c.strokeStyle = rgba(GOLD, a * 0.32); c.lineWidth = th.width * 3.4 * wv; c.stroke();
+      c.strokeStyle = rgba(GOLD_HI, a * 0.95); c.lineWidth = Math.max(0.8, th.width * 1.05 * wv); c.stroke();
+      if (th.draw < 0.999) {
+        var sz = (small ? 48 : 76) * (0.85 + 0.15 * Math.sin(t * 20));
+        c.globalAlpha = clamp(a, 0, 1);
+        c.drawImage(SPR_GOLD, hx - sz / 2, hy - sz / 2, sz, sz);
+        c.drawImage(SPR_GOLD, hx - sz / 5, hy - sz / 5, sz * 0.4, sz * 0.4);
+        c.globalAlpha = 1;
+      }
+    }
+    var sc = small ? 0.7 : 1;
+    var spA = clamp(f / 0.025, 0, 1) * (1 - smooth(range(f, 0.55, 0.82)));
+    if (spA > 0.01) {
+      var ss = (70 + Math.sin(t * 2.2) * 8) * sc;
+      c.globalAlpha = spA * 0.9;
+      c.drawImage(SPR_GOLD, openRoot.A.x - ss / 2, openRoot.A.y - ss / 2, ss, ss);
+    }
+    var hubA = clamp(range(f, 0.04, 0.08), 0, 1) * (1 - smooth(range(f, 0.68, 0.96)));
+    if (hubA > 0.01) {
+      var hs = (54 + Math.sin(t * 3) * 6) * sc * (1 + 0.6 * smooth(range(f, 0.06, 0.12)) * (1 - smooth(range(f, 0.16, 0.29))));
+      c.globalAlpha = hubA;
+      c.drawImage(SPR_GOLD, openHub.x - hs / 2, openHub.y - hs / 2, hs, hs);
+    }
+    c.globalAlpha = 1;
+  }
+
   function tickWeb(now, p, dt) {
     var o = parseFloat(finaleEl.style.opacity || 0);
     var pull = range(p, BOUNDS[CI.web] - WIPE / 2, PULL_END);
     var active = pull > 0 && isCh(currentChapter, 'web');
-    if (!active) { if (webCanvas._dirty) { wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.clearRect(0, 0, webCanvas.width, webCanvas.height); webCanvas._dirty = false; } return; }
+    if (!active) {
+      // Crash fix: the canvas used to be shrunk to 1x1 here and re-allocated on the next frame in the finale,
+      // so a slow scroll around the boundary re-created its backing store over and over. It is now
+      // allocated once and only cleared when the finale is left.
+      if (webCanvas._dirty) { wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.clearRect(0, 0, webCanvas.width, webCanvas.height); webCanvas._dirty = false; webPulses.length = 0; pulseAcc = 0; webSparks.length = 0; var settled = fin.state === 'done' || RM; WEB_LINKS.forEach(function (L) { L.landed = settled; L.dx = L.dy = L.vx = L.vy = 0; }); if (settled) WEB_NODES.forEach(function (n) { n.arrived = true; n.arrT = 0; }); }
+      return;
+    }
+    if (!webCanvasAllocated) {
+      webCanvasAllocated = true;
+      resizeWeb();
+      loadFinaleAssets();
+    }
     webCanvas._dirty = true;
     var t = now / 1000;
-    var fp = finaleP(p);
+    var fp = fin.t * 0.75; // old scroll-scrubbed timeline units: the last thread finishes at 0.72
     // pointer parallax (smoothed)
     webPtr.x += (webPtr.tx - webPtr.x) * 0.06;
     webPtr.y += (webPtr.ty - webPtr.y) * 0.06;
@@ -2068,16 +3486,69 @@
     var lit = {};
     if (webHover) { lit[webHover] = 1; WEB_LINKS.forEach(function (L) { if (L.a === webHover || L.b === webHover) { lit[L.a] = 1; lit[L.b] = 1; } }); }
 
+    updateWebCam(t);
+    // readout plate (gauge value + its name) is an obstacle for figures and thread labels
+    var roEl = document.querySelector('.rail__ro'); roRect = null;
+    if (roEl) { var ru = null; [roEl].concat([].slice.call(roEl.querySelectorAll('*'))).forEach(function (q) { var qr = q.getBoundingClientRect(); if (qr.width < 2 || qr.height < 2 || getComputedStyle(q).display === 'none') return; ru = ru ? { left: Math.min(ru.left, qr.left), top: Math.min(ru.top, qr.top), right: Math.max(ru.right, qr.right), bottom: Math.max(ru.bottom, qr.bottom) } : { left: qr.left, top: qr.top, right: qr.right, bottom: qr.bottom }; }); roRect = ru; }
+    // in a short web the perspective zoom is capped so the figures still fit without touching
+    var scCap = clamp((webRect.height - 20) / (3.3 * 2 * (WEB_NODES[0].r || 40)), 0.72, 1.4);
     WEB_NODES.forEach(function (n) {
-      var target = n.id === 'hades' ? (pull >= 1 ? 1 : 0) : smooth(range(fp, n.delay, n.delay + 0.12));
-      n.appear += (target - n.appear) * (RM ? 0.5 : 0.18);
-      if (Math.abs(target - n.appear) < 0.002) n.appear = target;
+      if (!n.slide) {
+        var target = smooth(range(pull, 0.94, 1));
+        n.appear += (target - n.appear) * (RM ? 0.5 : 0.18);
+        // threads polish: the Hades node stays hidden while the portal circle is drawn and appears
+        // at full size and opacity on the first frame the portal is gone. Never both.
+        if (n.id === HUB) { target = pull >= 1 ? 1 : 0; n.appear = target; }
+        if (Math.abs(target - n.appear) < 0.002) n.appear = target;
+      }
       n.lit += ((webHover ? (lit[n.id] ? 1 : -0.6) : 0) - n.lit) * 0.15;
       n.pluck = (n.pluck || 0) * 0.92;
       var sway = RM ? 0 : Math.sin(t * 0.7 + n.ph) * 3;
-      n.sx = webRect.left + n.lx + webPtr.x * par * n.d;
-      n.sy = webRect.top + n.ly + webPtr.y * par * n.d * 0.7 + sway;
-      var sc = (0.6 + 0.4 * n.appear) * (1 + Math.max(0, n.lit) * 0.06);
+      var fx = webRect.left + n.lx + webPtr.x * par * n.d;
+      var fy = webRect.top + n.ly + webPtr.y * par * n.d * 0.7 + sway;
+      if (webCam.on) {
+        // depth: each figure sits at its own z (parallax depth d), in units of the web radius
+        webProject((fx - webCam.cx) / webCam.R, (fy - webCam.cy) / webCam.R, (0.72 - n.d) * 0.9 * Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5), webProjOut); // flat when facing front, so the settled web keeps its layout
+        n.hx = webProjOut.x; n.hy = webProjOut.y; n.pk = webProjOut.k;
+      } else { n.hx = fx; n.hy = fy; n.pk = 1; }
+    });
+    // lay every thread between the home positions, then ride the arriving figures along them
+    for (var cl = 0; cl < WEB_LINKS.length; cl++) computeLink(WEB_LINKS[cl], t);
+    layoutOpening(t);
+    WEB_NODES.forEach(function (n) {
+      var sc;
+      if (n.slide) {
+        var m = range(fin.t, n.slide[2], n.slide[3]), along = m * m * (3 - 2 * m);
+        n.slideM = m;
+        if (m >= 1) { n.sx = n.hx; n.sy = n.hy; }
+        else if (n.id === OPEN_L && fin.state === 'running') { linkPt(openL, along, tmpPt); n.sx = tmpPt.x; n.sy = tmpPt.y; }
+        else if (TRUNK_R.indexOf(n.id) >= 0 && along < 0.45 && fin.state === 'running') {
+          // nd-5: first ride the opening trunk, then branch off onto the figure's own curve
+          linkPt(openR, along / 0.45, tmpPt);
+          var bl = smooth(along / 0.45);
+          n.sx = tmpPt.x + (n.slideL.pts[0].x - openR.B.x) * bl;
+          n.sy = tmpPt.y + (n.slideL.pts[0].y - openR.B.y) * bl;
+        }
+        else { linkPt(n.slideL, branchAlong(n, along), tmpPt); n.sx = tmpPt.x; n.sy = tmpPt.y; }
+        if (m >= 1 && !n.arrived) { n.arrived = true; n.arrT = now; if (!RM && fin.state === 'running') webBurst(n.sx, n.sy, 14, false); }
+        if (m < 1) n.arrived = false;
+        n.appear = clamp(m / 0.16, 0, 1);
+        sc = (0.42 + 0.58 * (1 - Math.pow(1 - m, 3))) * (1 + Math.max(0, n.lit) * 0.06);
+        sc *= lerp(1, n.pk, m);
+      } else {
+        n.sx = n.hx; n.sy = n.hy;
+        sc = (0.6 + 0.4 * n.appear) * (1 + Math.max(0, n.lit) * 0.06) * n.pk;
+      }
+      sc = Math.min(sc, scCap);
+      n._sc = sc;
+    });
+    relaxWebNodes();
+    var turnN = Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5);
+    WEB_NODES.forEach(function (n) {
+      var sc = n._sc;
+      var nolab = (n.slide ? (n.slideM || 0) < 1 : n.appear < 0.95) || turnN > 0.08;
+      if (nolab !== n._nl) { n.el.classList.toggle('is-nolabel', nolab); n._nl = nolab; }
+      if (webCam.on || n._zc) { var zs = webCam.on ? String(Math.round(100 + n.pk * 100)) : ''; if (zs !== n._z) { n.el.style.zIndex = zs; n._z = zs; } n._zc = webCam.on; }
       var tf = 'translate3d(' + (n.sx - webRect.left - n.r).toFixed(1) + 'px,' + (n.sy - webRect.top - n.r).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
       if (tf !== n._tf) { n.el.style.transform = tf; n._tf = tf; }
       var op = n.appear.toFixed(3);
@@ -2088,39 +3559,67 @@
       if (on !== n._on) { n.el.classList.toggle('is-lit', on); n._on = on; }
     });
 
+    var canPlay = webInteractive();
+    if (!canPlay && wDrag) endWebDrag();
+    if (canPlay && wPx.on && !wDrag) {
+      var hh = nearestLink(wPx.x, wPx.y, 16); var nl = hh ? hh.L : null;
+      if (nl && nl !== wHoverL) nl.gu = hh.u;
+      wHoverL = nl;
+    } else if (!wDrag) wHoverL = null;
+    webPhysics(Math.min(dt, 1 / 30));
+    var thrOn = !!(wHoverL || wDrag);
+    if (thrOn !== webThrHover) { webThrHover = thrOn; stage.classList.toggle('web-thread-hover', thrOn); if (typeof cursorEl !== 'undefined' && cursorEl) cursorEl.classList.toggle('is-hover', thrOn); }
+
     var c = wctx;
     c.setTransform(WDPR, 0, 0, WDPR, 0, 0);
     c.clearRect(0, 0, VW, VH);
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'round'; c.lineJoin = 'round';
     var small = VW < 720;
+    drawOpening(c, t, small);
     for (var i = 0; i < WEB_LINKS.length; i++) {
       var L = WEB_LINKS[i];
-      var d = smooth(range(fp, L.start, L.start + 0.22));
+      var d;
+      if (L.child) { var mm = range(fin.t, L.child.slide[2], L.child.slide[3]); d = branchAlong(L.child, mm * mm * (3 - 2 * mm)); }
+      else d = smooth(range(fin.t, L.win[0], L.win[1]));
       L.draw = d;
       var isLit = webHover && (L.a === webHover || L.b === webHover);
       L.lit += ((isLit ? 1 : webHover ? -0.7 : 0) - L.lit) * 0.12;
       if (d <= 0.001) continue;
-      computeLink(L, t);
+      var hvT = (wHoverL === L || (wDrag && wDrag.L === L)) ? 1 : 0;
+      L.hover += (hvT - L.hover) * 0.2;
       var base = L.kind === 'gold' ? GOLD : CRIM, hi = L.kind === 'gold' ? GOLD_HI : CRIM_HI;
-      var a = clamp(0.85 + L.lit * 0.6, 0.18, 1.4);
+      if (L.tension > 0.02 && L.kind === 'gold') base = [Math.round(lerp(base[0], 214, L.tension)), Math.round(lerp(base[1], 70, L.tension)), Math.round(lerp(base[2], 44, L.tension))];
+      var a = clamp(0.85 + L.lit * 0.6 + L.flash * 0.5, 0.18, 1.4);
       var n = L.pts.length - 1, end = d * n, m = Math.floor(end), f = end - m;
       c.beginPath();
       c.moveTo(L.pts[0].x, L.pts[0].y);
       for (var j = 1; j <= m && j <= n; j++) c.lineTo(L.pts[j].x, L.pts[j].y);
       var hx = L.pts[Math.min(m, n)].x, hy = L.pts[Math.min(m, n)].y;
       if (f > 0 && m < n) { hx = L.pts[m].x + (L.pts[m + 1].x - L.pts[m].x) * f; hy = L.pts[m].y + (L.pts[m + 1].y - L.pts[m].y) * f; c.lineTo(hx, hy); }
-      var boost = 1 + Math.max(0, L.lit) * 1.2;
+      var boost = 1 + Math.max(0, L.lit) * 1.2 + L.hover * 0.8 + L.flash * 1.2;
       var wv = small ? 0.7 : 1;
-      c.strokeStyle = rgba(base, a * 0.08 * boost); c.lineWidth = (12 + Math.max(0, L.lit) * 8) * wv; c.stroke();
-      c.strokeStyle = rgba(base, a * 0.28 * boost); c.lineWidth = (4 + Math.max(0, L.lit) * 2) * wv; c.stroke();
+      if (webCam.on) { var kk = ((L.A.pk || 1) + (L.B.pk || 1)) / 2; wv *= kk; a *= webDepthAlpha(kk); }
+      c.strokeStyle = rgba(base, a * 0.08 * boost); c.lineWidth = (12 + Math.max(0, L.lit) * 8 + L.hover * 6 + L.flash * 8) * wv; c.stroke();
+      c.strokeStyle = rgba(base, a * 0.28 * boost); c.lineWidth = (4 + Math.max(0, L.lit) * 2 + L.hover * 1.5) * wv; c.stroke();
       c.strokeStyle = rgba(hi, a * 0.9); c.lineWidth = Math.max(0.8, 1.4 * wv); c.stroke();
-      if (d < 0.999) { // the needle-head of a thread being woven
-        var sz = 40 * (0.8 + 0.2 * Math.sin(t * 20));
+      if (d < 0.999) { // the needle-head of a thread being woven (a riding figure carries a larger glow around it)
+        var sz = (L.child ? L.child.r * 2.6 : 40) * (0.8 + 0.2 * Math.sin(t * 20));
         c.globalAlpha = 1;
         c.drawImage(L.kind === 'gold' ? SPR_GOLD : SPR_CRIM, hx - sz / 2, hy - sz / 2, sz, sz);
-      }
+        L.landed = false;
+      } else if (!L.landed) { L.landed = true; if (!RM) webBurst(hx, hy, 12, L.kind !== 'gold'); }  // the needle reaches the figure
     }
+    // arrival halo: a ring opens around each figure as it lands
+    for (var hn = 0; hn < WEB_NODES.length; hn++) {
+      var N = WEB_NODES[hn]; if (!N.arrT || RM) continue;
+      var ha = (now - N.arrT) / 750; if (ha >= 1) { N.arrT = 0; continue; }
+      var he = 1 - Math.pow(1 - ha, 3);
+      c.globalAlpha = (1 - ha) * 0.9;
+      c.strokeStyle = 'rgba(240,212,154,1)'; c.lineWidth = 2.2 * (1 - ha) + 0.6;
+      c.beginPath(); c.arc(N.sx, N.sy, N.r * (1.02 + 0.75 * he), 0, Math.PI * 2); c.stroke();
+    }
+    c.globalAlpha = 1;
     // pulses run along finished threads — the web breathes
     pulseAcc += dt * (RM ? 1.5 : 5);
     var guard = 0;
@@ -2138,6 +3637,14 @@
       c.globalAlpha = clamp(Math.sin(pu.t * Math.PI) * (0.6 + Math.max(0, pu.L.lit) * 0.4), 0, 1);
       c.drawImage(pu.L.kind === 'gold' ? SPR_GOLD : SPR_CRIM, tmpPt.x - pu.s / 2, tmpPt.y - pu.s / 2, pu.s, pu.s);
     }
+    for (var sq = webSparks.length - 1; sq >= 0; sq--) {
+      var sp = webSparks[sq];
+      sp.life += dt; if (sp.life >= sp.max) { webSparks.splice(sq, 1); continue; }
+      sp.vx *= 0.94; sp.vy = sp.vy * 0.94 + 60 * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+      var sl = 1 - sp.life / sp.max, ss = sp.s * (0.4 + 0.6 * sl);
+      c.globalAlpha = sl;
+      c.drawImage(sp.crim ? SPR_CRIM : SPR_GOLD, sp.x - ss / 2, sp.y - ss / 2, ss, ss);
+    }
     c.globalAlpha = 1;
 
     // thread labels
@@ -2146,17 +3653,39 @@
     c.font = '600 ' + fs + 'px ' + (webFontReady ? 'Cinzel, ' : '') + 'Georgia, serif';
     c.textAlign = 'center'; c.textBaseline = 'middle';
     if ('letterSpacing' in c) c.letterSpacing = small ? '1px' : '2px';
+    labBoxes.length = 0;
     for (var li = 0; li < WEB_LINKS.length; li++) {
       var L3 = WEB_LINKS[li];
       if (L3.draw < 0.98) continue;
       if (small && L3.dupe && !(L3.lit > 0.2)) continue; // one 'Brothers' is enough on a phone
       var la = clamp((webHover ? (L3.lit > 0 ? 1 : 0.18) : 0.82) * o, 0, 1);
+      // threads polish: while the web turns in 3D the threads bunch up and their labels pile onto
+      // each other and onto the portraits. Fade the labels out as the turn leaves the front view
+      // and bring them back as it settles.
+      var turn = Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5);
+      la *= 1 - smooth(range(turn, 0.05, 0.3));
       if (la < 0.02) continue;
-      linkPt(L3, 0.5, tmpPt);
       var txt = (small && L3.short ? L3.short : L3.label).toUpperCase();
       var tw = c.measureText(txt).width + (small ? 10 : 16);
-      tmpPt.x = clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4);
       var th = small ? 15 : 19;
+      // keep the last placement while it stays clear (no jitter); otherwise search along the thread
+      var best = -1, bestC = 1e9, ci2, cc;
+      if (L3.lab >= 0) {
+        linkPt(L3, LAB_U[L3.lab % 9], tmpPt);
+        cc = labCost(clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4), tmpPt.y + LAB_DY[(L3.lab / 9) | 0] * (th + 3), tw, th);
+        if (cc < 0.5) { best = L3.lab; bestC = cc; }
+      }
+      if (best < 0) for (ci2 = 0; ci2 < LAB_N && bestC > 0; ci2++) {
+        linkPt(L3, LAB_U[ci2 % 9], tmpPt);
+        cc = labCost(clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4), tmpPt.y + LAB_DY[(ci2 / 9) | 0] * (th + 3), tw, th) + ci2 * 0.02;
+        if (cc < bestC) { bestC = cc; best = ci2; }
+      }
+      if (best < 0 || bestC > 1.2) { L3.lab = -1; continue; }   // no clear spot: hide this label rather than overlap
+      L3.lab = best;
+      linkPt(L3, LAB_U[best % 9], tmpPt);
+      tmpPt.y += LAB_DY[(best / 9) | 0] * (th + 3);
+      tmpPt.x = clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4);
+      labBoxes.push(tmpPt.x - tw / 2, tmpPt.y - th / 2, tmpPt.x + tw / 2, tmpPt.y + th / 2);
       c.globalAlpha = la;
       c.fillStyle = 'rgba(6,5,7,.82)';
       c.strokeStyle = L3.kind === 'gold' ? 'rgba(200,155,82,.55)' : 'rgba(214,60,50,.6)';
@@ -2187,7 +3716,47 @@
   function frame(timeMs) {
     var now = performance.now();
     if (lenis && !HAS_GSAP) lenis.raf(timeMs);
+    if (nativeHoldY !== null) {
+      if (guide.on || cut.on || gate.locked || now > nativeHoldUntil) nativeHoldY = null;
+      else if (Math.abs(window.scrollY - nativeHoldY) > 1) stopNow(nativeHoldY);
+    }
+    if (guide.on && lenis && !RM && now - lastUncancelable < 300) {
+      window.scrollTo(0, guideProgress(now) * maxScroll());
+    }
+    if (guide.on) {
+      if (RM) {
+        if (now - guide.start >= 180 && !guide.rmDone) {
+          guide.rmDone = true;
+          stopNow(guide.to * maxScroll()); smoothP = guide.to; updateDom(smoothP); render(smoothP);
+        }
+        if (now - guide.start >= 260 && (cutFrameReady(guide.to) || now - guide.start >= 1000)) endGuide();
+      } else {
+        if (!lenis) {
+          var gp = guideProgress(now);
+          window.scrollTo(0, gp * maxScroll());
+          smoothP = gp;
+        }
+        if (now - guide.start >= guide.dur + 30) endGuide();
+      }
+    }
+    if (fin.state === 'running' && finLock !== null && !cut.on) {
+      if (Math.abs(window.scrollY - finLock) > 1) stopNow(finLock);
+    }
     var target = getProgress();
+    if (!gate.locked && !gate.entering && !gate.pendingLock && target < journeyTop() - 0.0001) {
+      target = journeyTop();
+      stopNow(target * maxScroll());
+      if (smoothP === null || smoothP < target) smoothP = target;
+      needsRender = true;
+    }
+    // Free scrolling still glides automatically through the final Hades portal.
+    if (!guidedOn() && !guide.on && !gate.locked && !gate.entering && !gate.pendingLock && !cut.on &&
+        !freeCancel && freeDir > 0 &&
+        target >= BOUNDS[CI.web] - WIPE / 2 && target < PULL_END - .001) {
+      beginGuide(PULL_END, CI.web, 'finale');
+      target = getProgress();
+    }
+    if (target < BOUNDS[CI.web] - WIPE) freeCancel = false;
     var dt = lastFrameT ? Math.min(0.05, Math.max(0.001, (now - lastFrameT) / 1000)) : 1 / 60;
     lastFrameT = now;
     if (smoothP === null) smoothP = target;
@@ -2198,6 +3767,8 @@
     else needsRender = true;
     var p = smoothP;
     var changed = Math.abs(p - lastP) > 0.00002 || Math.abs(target - smoothP) >= 0.00002;
+    // the finale clock runs on time, not scroll: keep the DOM (reel, caption) in sync while it weaves
+    if (!changed && fin.state === 'running' && p > BOUNDS[CI.web] - WIPE) { updateDom(p); needsRender = true; }
     if (changed) { updateDom(p); lastMoveT = now; }
     planDecode(p);
 
@@ -2214,7 +3785,7 @@
       for (var i = 0; i < PORTALS.length; i++) {
         var pt = PORTALS[i];
         var want = (gate.hover === i || gate.focus === i) && !gate.entering ? 1 : 0;
-        if (gate.entering && i === 0) want = 1;
+        if (gate.entering && i === FLY) want = 1;
         pt.hover += (want - pt.hover) * 0.12;
         pt.seal *= 0.965;
         if (pt.seal < 0.01) pt.seal = 0;
@@ -2222,15 +3793,14 @@
       }
       if (gateCompact) {
         var f = gate.focus >= 0 ? gate.focus : gate.hover;
-        var uT = gate.entering ? PORTALS[0].u : f >= 0 ? PORTALS[f].u : 0.5 + (RM ? 0 : 0.36 * Math.sin(now / 1000 * 0.11));
+        var uT = gate.entering ? PORTALS[FLY].u : f >= 0 ? PORTALS[f].u : 0.5 + (RM ? 0 : 0.36 * Math.sin(now / 1000 * 0.11));
         gate.u += (uT - gate.u) * (RM ? 0.3 : 0.05);
       }
     }
 
     var curKey = keyOf(currentChapter);
-    if (!RM) tickWendigo(dt);
     gvSync(p);
-    var animated = !RM && (curKey === 'gate' || (gateVisible(p) && gvUsable()) || curKey === 'poseidon' || curKey === 'wendigo' ||
+    var animated = !RM && (curKey === 'gate' || (gateVisible(p) && gvUsable()) || curKey === 'poseidon' || curKey === 'hecate' ||
       (curKey === 'cerberus' && chapterFrame(CI.cerberus, p) > 0.35));
     if (curKey === 'web' && !RM && (Math.abs(webPtr.tx - webPtr.x) > 0.002 || Math.abs(webPtr.ty - webPtr.y) > 0.002)) animated = true;
     if (changed || needsRender || animated || gate.flying || gateAnim) {
@@ -2241,11 +3811,14 @@
     }
     lastP = p;
     scrollVel *= 0.9;
+    if (typeof reelPreview !== 'undefined' && reelPreview && (!finaleEl.classList.contains('is-live') || document.body.classList.contains('ism-grim-open'))) stopReelPreview();
     tickCharge(now);
     tickSea();
     tickFx(now);
+    tickFinale(now, p);
     tickWeb(now, p, dt);
-    tickCursor();
+    drawPortalLift();
+    controlledY = nativeHoldY !== null ? nativeHoldY : finLock !== null ? finLock : window.scrollY;
     if (!HAS_GSAP) requestAnimationFrame(frame);
   }
 
@@ -2455,7 +4028,61 @@
   });
 
   /* ------------------------------------------------------------------ *
-   * TRIAL V — the Obol
+   * TRIAL V — Hecate: light the twin torches, then turn the iron key at the crossroads
+   * ------------------------------------------------------------------ */
+  var HECATE = {
+    start: 'Two dark torches, an iron key. The threshold waits for light.',
+    one: 'A torch catches. Black hounds lift their heads; the second brand is still cold.',
+    both: 'Twin flames. The hooded goddess turns toward you — and the iron key swings free.',
+    locked: 'The lock will not turn in the dark. Light both torches first.',
+    open: 'The key turns. Three roads open onto one, and the threshold swings wide toward the dead.'
+  };
+  var hecBtns = $$('[data-hec]'), hecIns = $('#hecateInscription'), hecTrial = $('#trialHecate');
+  function hecSay(txt) {
+    hecIns.textContent = txt;
+    hecIns.classList.remove('is-new'); void hecIns.offsetWidth; hecIns.classList.add('is-new');
+  }
+  hecBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-hec'), h = state.hecate;
+      audio.unlockSfx();
+      if (h && h.open) return;
+      if (k === 'key') {
+        if (!h || !h.L || !h.R) {
+          hecTrial.classList.remove('is-nudged'); void hecTrial.offsetWidth; hecTrial.classList.add('is-nudged');
+          hecSay(HECATE.locked); audio.hiss();
+          return;
+        }
+        h.open = true;
+        b.setAttribute('aria-pressed', 'true');
+        hecTrial.classList.add('is-unlocked');
+        hecSay(HECATE.open);
+        stage.classList.remove('is-hecate-lit', 'is-hecate-open'); void stage.offsetWidth; stage.classList.add('is-hecate-open');
+        setTimeout(function () { stage.classList.remove('is-hecate-open'); }, 2600);
+        flash('rgba(95,224,207,.5)'); shake(); burst('teal', 50); audio.lock(); audio.chime(0);
+        setTrack('hecate', 'Unlocked', '#5fe0cf');
+      } else {
+        state.hecate = h = h || { L: false, R: false, open: false };
+        var side = k === 'torchL' ? 'L' : 'R';
+        if (h[side]) return;
+        h[side] = true;
+        b.setAttribute('aria-pressed', 'true');
+        flash('rgba(255,160,50,.5)'); burst('amber', 36); audio.ignite();
+        stage.classList.remove('is-hecate-lit'); void stage.offsetWidth; stage.classList.add('is-hecate-lit');
+        setTimeout(function () { stage.classList.remove('is-hecate-lit'); }, 1900);
+        if (h.L && h.R) {
+          $('[data-hec="key"]').removeAttribute('aria-disabled');
+          hecSay(HECATE.both);
+        } else hecSay(HECATE.one);
+        setTrack('hecate', 'Torchlit', '#f0bd62');
+      }
+      regrade();
+      refreshVerdict();
+    });
+  });
+
+  /* ------------------------------------------------------------------ *
+   * TRIAL VI — the Obol
    * ------------------------------------------------------------------ */
   var obol = $('#obol'), tossBtn = $('#tossObol'), obolHint = $('#obolHint'), obolBadge = $('#obolBadge');
   var trialObol = $('#trialObol');
@@ -2640,8 +4267,8 @@
   function verdict() {
     var s = state;
     var might = (s.zeus ? 1 : 0) + (s.sea === 'storm' ? 1 : 0) + (s.aegis === 'war' ? 1 : 0) + (s.gaze === 'meet' ? 1 : 0) + (s.hound === 'defiant' ? 1 : 0) + (s.hound === 'chains' ? 0.5 : 0);
-    var wis = (s.sea === 'calm' ? 1 : 0) + (s.aegis === 'wisdom' ? 1 : 0) + (s.gaze === 'avert' ? 1 : 0) + (s.hound === 'honey' ? 1 : 0) + (s.obol ? 1 : 0);
-    var none = !s.zeus && !s.sea && !s.aegis && !s.gaze && !s.obol && !s.hound;
+    var wis = (s.sea === 'calm' ? 1 : 0) + (s.aegis === 'wisdom' ? 1 : 0) + (s.gaze === 'avert' ? 1 : 0) + (s.hound === 'honey' ? 1 : 0) + (s.obol ? 1 : 0) + (s.hecate && s.hecate.open ? 1 : 0);
+    var none = !s.zeus && !s.sea && !s.aegis && !s.gaze && !s.obol && !s.hound && !(s.hecate && s.hecate.open);
     if (none) return { name: 'Unbound Wanderer', line: 'You called no storm, paid no toll, faced no god. The dead cannot hold what they never weighed — walk on, nameless and free.', grade: '#8a96a3', feature: 'hades' };
     if (might >= 3 && might > wis) return { name: 'Heir of the Thunderbolt', line: 'Storm, spear and stare — you met every god with force. Hades rises from his throne for you, and his brother’s lightning answers in the distance.', grade: '#a9c8ff', feature: 'zeus' };
     if (wis >= 3 && wis > might) return { name: 'Favoured of Athena', line: 'You stilled, you yielded, you paid what was owed. The grey-eyed goddess has been watching — even the unseen king nods to such a mind.', grade: '#c2d4f2', feature: 'athena' };
@@ -2651,6 +4278,7 @@
     if (s.obol) return { name: "The Boatman's Kin", line: 'Your obol rang on the skiff’s planks. The ferryman remembers every coin — a seat on the black water is always yours.', grade: '#3fe0c5', feature: 'styx' };
     if (s.hound === 'defiant') return { name: 'Defier of the Gate', line: 'No bribe, no bond — only nerve. The hound remembers the soul who would not kneel.', grade: '#e05a2b', feature: 'cerberus' };
     if (s.hound === 'honey') return { name: 'Honeyed Shade', line: 'You lulled three heads to sleep and slipped through the gate like smoke. Cunning is also a kind of courage.', grade: '#f2a73b', feature: 'cerberus' };
+    if (s.hecate && s.hecate.open) return { name: 'Keyholder of the Crossroads', line: 'You lit her twin torches and turned the iron key. Hecate keeps the threshold — and she will know your step at every road that meets.', grade: '#5fe0cf', feature: 'hades' };
     if (s.zeus) return { name: 'Spark of Olympus', line: 'You held the thunder once. It left a light in you the underworld cannot put out.', grade: '#bcd4ff', feature: 'zeus' };
     if (s.sea === 'calm') return { name: 'Stiller of Waves', line: 'Where others raised the storm, you laid the trident down. The drowned temples breathe again because of you.', grade: '#bcd6e6', feature: 'poseidon' };
     return { name: 'Owl-Eyed Wanderer', line: 'You chose the quiet road through every trial. The owl on Athena’s shoulder turns its head to follow you.', grade: '#c2d4f2', feature: 'athena' };
@@ -2670,12 +4298,14 @@
     verdictEp.setAttribute('data-ep', v.feature);
   }
   function inscribeVerdict() {
+    if (!IS_GREEK) return;   // the verdict belongs to the Greek journey
     var v = verdict();
     setVerdictText(v);
     verdictEl.classList.remove('inscribe'); void verdictEl.offsetWidth; verdictEl.classList.add('inscribe');
     if (isCh(currentChapter, 'hades')) { flash('rgba(255,120,40,.45)'); audio.chime(1); }
   }
   function refreshVerdict() {
+    if (!IS_GREEK) { buildReel(); return; }   // other realms only keep the episode reel current
     var v = verdict();
     setVerdictText(v);
     var rec = {
@@ -2698,53 +4328,96 @@
 
   var reelTrack = $('#reelTrack');
   var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  // Realms whose episodes are not out yet (Japanese) show clearly-marked placeholder cards instead of the
+  // verdict-ranked reel: a visible COMING SOON badge, no invented episode titles, links to the real channels.
+  function buildRealmReel() {
+    var R = RLM.reel, esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+    var html = R.cards.map(function (c, i) {
+      return '<a role="listitem" class="ep ep--soon" href="' + c.href + '" target="_blank" rel="noopener" data-cursor="Follow" style="--i:' + i + '" aria-label="Coming soon — upcoming episode: ' + esc(c.title) + '. Follow on ' + c.where + '">' +
+        '<img src="' + c.thumb + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="ep__soon">Coming soon</span>' +
+        '<span class="ep__play">↗</span>' +
+        '<span class="ep__meta"><span class="ep__myth">Upcoming Episode</span><span class="ep__title">' + esc(c.title) + '</span></span></a>';
+    }).join('');
+    html += R.more.map(function (m, j) {
+      return '<a role="listitem" class="ep ep--more" href="' + m.href + '" target="_blank" rel="noopener" data-cursor="Follow" style="--i:' + (R.cards.length + j) + '">' +
+        '<img src="' + m.thumb + '" alt="" loading="lazy" decoding="async">' +
+        '<span class="ep__play">' + (m.arrow || '↗') + '</span>' +
+        '<span class="ep__meta"><span class="ep__myth">' + esc(m.sub) + '</span><span class="ep__title">' + esc(m.title) + '</span></span></a>';
+    }).join('');
+    if (reelTrack._html === html) return;
+    reelTrack.innerHTML = html;
+    reelTrack._html = html;
+  }
   function buildReel(v) {
+    if (RLM.reel) { buildRealmReel(); return; }
     var score = {};
     EP_ORDER.forEach(function (k, i) { score[k] = -i * 0.1; });
     score[v.feature] += 10;
+    EP_ORDER.forEach(function (k) { if (EPISODES[k].soon) score[k] = -50; });   // coming-soon episodes sit at the end of the reel
     if (state.hound) score[HOUND[state.hound].feature] += 3;
     if (state.zeus) score.zeus += 2;
     if (state.sea) score.poseidon += 2;
     if (state.aegis) score.athena += 2;
     if (state.gaze) score.medusa += 2;
-    if (state.frost) score.wendigo += 1;
     if (state.obol) score.styx += 2;
     var order = EP_ORDER.slice().sort(function (a, b) { return score[b] - score[a]; });
     var html = order.map(function (k, i) {
       var e = EPISODES[k];
-      return '<button type="button" role="listitem" class="ep' + (i === 0 ? ' ep--featured' : '') + '" data-ep="' + k + '" data-cursor="Play" style="--i:' + i + '" aria-label="Play ' + (e.preview ? 'episode preview' : 'episode') + ': ' + e.title + '">' +
-        '<img src="' + e.poster + '" alt="" loading="lazy" decoding="async">' +
+      return '<button type="button" role="listitem" class="ep' + (i === 0 ? ' ep--featured' : '') + (e.soon ? ' ep--soon' : '') + '" data-ep="' + k + '" data-cursor="Play" style="--i:' + i + '" aria-label="' + (e.soon ? 'Coming soon, play the episode preview: ' : 'Play ' + (e.preview ? 'episode preview' : 'episode') + ': ') + e.title + '">' +
+        '<img src="' + e.poster.replace('assets/desktop/', 'assets/thumbs/') + '" alt="" loading="lazy" decoding="async">' +
+        (e.soon ? '<span class="ep__soon">Coming soon</span>' : '') +
         (i === 0 ? '<span class="ep__tag">Chosen for you</span>' : '') +
         '<span class="ep__play">' + PLAY_SVG + '</span>' +
         '<span class="ep__meta"><span class="ep__myth">' + (e.preview ? 'Preview · ' : 'Episode · ') + e.who + '</span><span class="ep__title">' + e.title + '</span></span>' +
         '</button>';
     }).join('');
     html += '<a role="listitem" class="ep ep--more" href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener" data-cursor="Follow" style="--i:' + order.length + '">' +
-      '<img src="assets/desktop/scene-realm-gate.webp" alt="" loading="lazy" decoding="async">' +
+      '<img src="assets/thumbs/scene-realm-gate.webp" alt="" loading="lazy" decoding="async">' +
       '<span class="ep__play">↗</span>' +
       '<span class="ep__meta"><span class="ep__myth">Norse · Egyptian · Japanese</span><span class="ep__title">New realms being forged — on TikTok</span></span></a>';
+    if (reelTrack._html === html) return;
+    stopReelPreview();
     reelTrack.innerHTML = html;
+    reelTrack._html = html;
   }
   reelTrack.addEventListener('click', function (e) {
     var b = e.target.closest('[data-ep]');
     if (b) openEpisode(b.getAttribute('data-ep'));
   });
-  // hover preview: muted clip only fetched on demand (desktop)
+  // One hover preview at a time. Release its decoder when the pointer leaves.
+  var reelPreview = null;
+  function stopReelPreview() {
+    if (!reelPreview) return;
+    var old = reelPreview; reelPreview = null;
+    old.button.classList.remove('is-previewing');
+    old.video.pause();
+    old.video.removeAttribute('src');
+    old.video.load();
+    old.video.remove();
+  }
   if (FINE_POINTER) {
     reelTrack.addEventListener('mouseover', function (e) {
       var b = e.target.closest('.ep[data-ep]');
-      if (!b || b._pv) return;
-      b._pv = true;
+      if (!b || RM || !finaleEl.classList.contains('is-live')) return;
+      if (reelPreview && reelPreview.button === b) return;
+      if (!$('#modal').hidden) return;
+      stopReelPreview();
       var v = document.createElement('video');
       v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       v.src = EPISODES[b.getAttribute('data-ep')].video;
       b.insertBefore(v, b.firstChild.nextSibling);
-      b.addEventListener('mouseenter', function () { b.classList.add('is-previewing'); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); });
-      b.addEventListener('mouseleave', function () { b.classList.remove('is-previewing'); v.pause(); });
+      reelPreview = { button: b, video: v };
       b.classList.add('is-previewing');
       var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
     });
+    reelTrack.addEventListener('mouseout', function (e) {
+      if (!reelPreview) return;
+      var b = reelPreview.button;
+      if (!e.relatedTarget || !b.contains(e.relatedTarget)) stopReelPreview();
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stopReelPreview(); });
   }
 
   /* ------------------------------------------------------------------ *
@@ -2765,9 +4438,10 @@
   function openEpisode(key) {
     var e = EPISODES[key];
     if (!e) return;
+    stopReelPreview();
     lastFocus = document.activeElement;
     $('#modalTitle').textContent = e.title;
-    $('#modalMyth').textContent = (e.preview ? 'Episode preview · ' : '') + e.myth;
+    $('#modalMyth').textContent = (e.preview ? (e.previewLabel || 'Episode preview') + ' · ' : '') + e.myth;
     mVideo.poster = e.poster;
     mVideo.src = e.video;
     mVideo.currentTime = 0;
@@ -2849,15 +4523,15 @@
   $$('[data-jump]').forEach(function (b) {
     b.addEventListener('click', function () { navTo(jumpIndex(b)); });
   });
-  skipBtn.addEventListener('click', function () { navTo(CI.web); });
+  skipBtn.addEventListener('click', function () { if (gate.locked || !guidedOn()) { navTo(CI.web); return; } smokeJump(1); cut.finish = true; });
   $('#brandHome').addEventListener('click', function (e) { e.preventDefault(); goGate(); });
   $('#realmsBtn').addEventListener('click', goGate);
-  $('#replay').addEventListener('click', function () { scrollToProgress(JUMPS[1]); });
+  $('#replay').addEventListener('click', function () { smokeJump(JUMPS[1]); });
   document.addEventListener('keydown', function (e) {
     if (!modal.hidden || !forge.hidden || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.target === trident) return;
     if (e.key === 'End') { e.preventDefault(); navTo(CI.web); return; }
-    if (e.key === 'Home') { e.preventDefault(); goGate(); return; }
+    if (e.key === 'Home') { e.preventDefault(); if (!gate.locked) scrollToProgress(journeyTop(), RM); return; }
     // the gate cannot be scrolled past without choosing Greek
     if (gate.locked && /^(ArrowDown|ArrowUp|PageDown|PageUp| )$/.test(e.key) && !(e.key === ' ' && e.target.tagName === 'BUTTON')) {
       e.preventDefault(); nudgeGate();
@@ -2865,37 +4539,125 @@
   });
 
   /* ------------------------------------------------------------------ *
-   * Custom reticle cursor
+   * Custom cursor: glowing ember dot on the pointer + a thin bronze ring that trails it
    * ------------------------------------------------------------------ */
   var cursorEl = $('#cursor');
   var ring = $('.cursor__ring', cursorEl), dot = $('.cursor__dot', cursorEl), cLabel = $('#cursorLabel');
   var mx = -100, my = -100, rx = -100, ry = -100, cursorOn = FINE_POINTER && !RM;
-  if (cursorOn) {
-    document.documentElement.classList.add('has-cursor');
-    window.addEventListener('pointermove', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      mx = e.clientX; my = e.clientY;
-      cursorEl.classList.remove('is-hidden');
-    }, { passive: true });
-    document.addEventListener('mouseleave', function () { cursorEl.classList.add('is-hidden'); });
-    document.addEventListener('mouseover', function (e) {
-      var t = e.target.closest && e.target.closest('a, button, [role="slider"], video');
-      var lab = e.target.closest && e.target.closest('[data-cursor]');
-      var portal = e.target.closest && e.target.closest('.portal');
-      cursorEl.classList.toggle('is-hover', !!t && !lab && !portal);
-      cursorEl.classList.toggle('is-portal', !!portal);
-      cursorEl.classList.toggle('is-label', !!lab && !drag);
-      cLabel.textContent = portal ? (portal.getAttribute('data-realm') === 'greek' ? 'Enter' : 'Sealed') : lab ? lab.getAttribute('data-cursor') : '';
-      if (portal) cursorEl.classList.add('is-label');
-    });
+  var cursorSeen = false, cursorRaf = 0, cursorLast = 0, cursorHoverDirty = true;
+  var cursorFineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var cursorRMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function cursorHover(target) {
+    var el = target && target.closest ? target : null;
+    var t = el && el.closest('a, button, summary, [role="button"], [role="tab"], [role="slider"], video, .portal, [data-cursor]');
+    var lab = el && el.closest('[data-cursor]');
+    var portal = el && el.closest('.portal');
+    cursorEl.classList.toggle('is-hover', !!t && !lab && !portal);
+    cursorEl.classList.toggle('is-portal', !!portal);
+    cursorEl.classList.toggle('is-label', (!!lab && !drag) || !!portal);
+    var text = portal ? ((window.ISM_REALMS[portal.getAttribute('data-realm')] || {}).open ? 'Enter' : 'Sealed') : lab ? lab.getAttribute('data-cursor') : '';
+    if (cLabel.textContent !== text) cLabel.textContent = text;
   }
-  function tickCursor() {
+  function startCursor() {
+    if (cursorOn && cursorSeen && !cursorRaf) cursorRaf = window.requestAnimationFrame(tickCursor);
+  }
+  function hideCursor() {
+    cursorEl.classList.add('is-hidden');
+  }
+  function configureCursor() {
+    cursorOn = cursorFineMQ.matches && !cursorRMQ.matches;
+    document.documentElement.classList.toggle('has-cursor', cursorOn);
+    if (cursorRaf) window.cancelAnimationFrame(cursorRaf);
+    cursorRaf = 0; cursorLast = 0;
+    if (!cursorOn) hideCursor();
+    else if (cursorSeen) startCursor();
+  }
+
+  // Capture on window so an overlay cannot swallow cursor movement.
+  window.addEventListener('pointermove', function (e) {
     if (!cursorOn) return;
-    rx = lerp(rx, mx, 0.2); ry = lerp(ry, my, 0.2);
-    var v = clamp(Math.abs(scrollVel) / 30, 0, 0.5);
-    dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
-    ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0) scale(' + (1 - v * 0.3).toFixed(3) + ',' + (1 + v).toFixed(3) + ')';
+    if (e.pointerType !== 'mouse') {
+      hideCursor(); cursorSeen = false;
+      return;
+    }
+    mx = e.clientX; my = e.clientY;
+    if (!cursorSeen || cursorEl.classList.contains('is-hidden')) {
+      rx = mx; ry = my; cursorLast = 0;
+      ring.style.translate = rx.toFixed(2) + 'px ' + ry.toFixed(2) + 'px';
+    }
+    cursorSeen = true;
+    if (cursorEl.parentNode !== document.body) document.body.appendChild(cursorEl);
+    cursorEl.classList.remove('is-hidden');
+    dot.style.translate = mx + 'px ' + my + 'px';
+    cursorHover(e.target);
+    cursorHoverDirty = true;
+    startCursor();
+  }, { passive: true, capture: true });
+  window.addEventListener('pointerover', function (e) {
+    if (!cursorOn || e.pointerType !== 'mouse') return;
+    cursorHover(e.target);
+    cursorHoverDirty = true;
+    startCursor();
+  }, true);
+  window.addEventListener('pointerdown', function (e) {
+    if (cursorOn && e.pointerType !== 'mouse') { hideCursor(); cursorSeen = false; }
+  }, { passive: true, capture: true });
+  document.documentElement.addEventListener('mouseleave', hideCursor);
+
+  var cursorRefreshUntil = 0;
+  function refreshCursorHover() {
+    if (!cursorOn || !cursorSeen) return;
+    cursorHoverDirty = true;
+    cursorRefreshUntil = performance.now() + 700;
+    startCursor();
   }
+  ['scroll', 'click', 'keyup', 'resize'].forEach(function (name) {
+    window.addEventListener(name, refreshCursorHover, { passive: true, capture: true });
+  });
+  if (window.MutationObserver) {
+    // Opening or closing the Grimoire changes what is under a stationary pointer.
+    new MutationObserver(refreshCursorHover).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    var cursorViews = new MutationObserver(refreshCursorHover);
+    var cursorWatch = function () {
+      var g = document.querySelector('.ism-grim');
+      if (g) cursorViews.observe(g, { attributes: true, attributeFilter: ['class', 'hidden', 'data-view'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cursorWatch);
+    else setTimeout(cursorWatch, 0);
+  }
+  [cursorFineMQ, cursorRMQ].forEach(function (mq) {
+    if (mq.addEventListener) mq.addEventListener('change', configureCursor);
+    else if (mq.addListener) mq.addListener(configureCursor);
+  });
+
+  // Independent of the scene renderer, GSAP and Lenis, including when overlays lock scrolling.
+  function tickCursor(now) {
+    cursorRaf = 0;
+    if (!cursorOn || !cursorSeen) return;
+    var dt = cursorLast ? Math.max(0, now - cursorLast) / 1000 : 1 / 60;
+    cursorLast = now;
+    if (cursorHoverDirty || performance.now() < cursorRefreshUntil) {
+      cursorHover(document.elementFromPoint(mx, my));
+      cursorHoverDirty = false;
+    }
+    // Same trailing motion regardless of frame rate.
+    var k = 1 - Math.pow(1 - 0.22, dt * 60);
+    rx = lerp(rx, mx, k); ry = lerp(ry, my, k);
+    if (Math.abs(mx - rx) < 0.1 && Math.abs(my - ry) < 0.1) { rx = mx; ry = my; }
+    // CSS applies translate before scale, so hovering never multiplies the ring's position.
+    var ds = mx + 'px ' + my + 'px';
+    var rs = rx.toFixed(2) + 'px ' + ry.toFixed(2) + 'px';
+    if (dot.style.translate !== ds) dot.style.translate = ds;
+    if (ring.style.translate !== rs) ring.style.translate = rs;
+    if (rx !== mx || ry !== my || performance.now() < cursorRefreshUntil) {
+      cursorRaf = window.requestAnimationFrame(tickCursor);
+    } else {
+      cursorLast = 0;
+    }
+  }
+  document.documentElement.classList.toggle('has-cursor', cursorOn);
+  hideCursor();
 
   /* ------------------------------------------------------------------ *
    * Procedural audio (Web Audio, OFF by default)
@@ -2906,8 +4668,8 @@
     var chargeNode = null;
     var chapterIdx = 0;
     // per chapter drone roots (Hz) and crackle rates, by key
-    var ROOT_BY = { gate: 49, zeus: 55, athena: 51.9, poseidon: 46.25, medusa: 43.65, wendigo: 38.9, styx: 46.25, cerberus: 41.2, hades: 36.7, web: 41.2 };
-    var RATE_BY = { gate: 0.2, zeus: 0.15, athena: 0.3, poseidon: 0.08, medusa: 0.25, wendigo: 0.04, styx: 0.1, cerberus: 0.85, hades: 0.95, web: 0.35 };
+    var ROOT_BY = RLM.audio.roots;
+    var RATE_BY = RLM.audio.rates;
     var ROOTS = CHAPTERS.map(function (ch) { return ROOT_BY[ch.key]; });
     var RATES = CHAPTERS.map(function (ch) { return RATE_BY[ch.key]; });
 
@@ -2997,14 +4759,18 @@
         if (!ac) return;
         var t = ac.currentTime;
         oscs.forEach(function (o) { o.osc.frequency.setTargetAtTime(ROOTS[ci] * o.mul, t, 1.5); });
-        droneF.Q.setTargetAtTime(ci >= CI.cerberus ? 9 : 6, t, 1);
+        droneF.Q.setTargetAtTime(ci >= CI_FIN ? 9 : 6, t, 1);
       },
       duck: function (d) { ducked = d; setMaster(); },
       unlockSfx: function () { if (ac && on && ac.state === 'suspended') ac.resume(); },
       coin: function () { tone(2350, 0.9, 'sine', 0.25); tone(3520, 0.6, 'sine', 0.12, 0.005); tone(1180, 0.4, 'triangle', 0.08, 0.12); },
       whoosh: function () { noise(1, 'bandpass', 300, 2400, 0.18, 2); },
+      // katana / brush slash: a hard high air-cut that falls away, with a short low body
+      slash: function () { noise(0.16, 'highpass', 2600, 7600, 0.3, 0.7); noise(0.42, 'bandpass', 5200, 900, 0.24, 3.2); tone(118, 0.28, 'triangle', 0.09, 0.02); },
       thunder: function () { noise(0.12, 'highpass', 3000, 5000, 0.35); noise(2.6, 'lowpass', 900, 60, 0.5, 0.6); tone(42, 1.8, 'sine', 0.3, 0.05); },
       sea: function (storm) { noise(storm ? 2.4 : 2, 'lowpass', storm ? 1600 : 700, storm ? 200 : 150, storm ? 0.35 : 0.16, 0.5); },
+      ignite: function () { noise(0.7, 'bandpass', 900, 2600, 0.16, 1.2); tone(180, 0.6, 'triangle', 0.1); tone(540, 0.4, 'sine', 0.05, 0.05); },
+      lock: function () { tone(140, 0.5, 'square', 0.07); tone(90, 0.9, 'triangle', 0.14, 0.12); for (var li = 0; li < 3; li++) tone(1400 + li * 260, 0.18, 'square', 0.025, 0.18 + li * 0.07); },
       stone: function () { noise(1.4, 'bandpass', 220, 80, 0.4, 3); tone(70, 1.2, 'triangle', 0.18); },
       hiss: function () { noise(0.9, 'highpass', 4500, 7000, 0.12); },
       sealed: function () { tone(65, 0.9, 'sine', 0.3); noise(0.5, 'lowpass', 500, 90, 0.25); },
@@ -3210,11 +4976,11 @@
       }
 
       var zeusReady = false;
-      if (position() > CI.zeus) {
+      if (position() > CI_FIRST) {
         zeusReady = true;
       } else {
         var decoded = 0, liveKeys = Object.keys(decLive);
-        for (var i = 0; i < liveKeys.length; i++) if (liveKeys[i].indexOf('f|zeus|') === 0) decoded++;
+        for (var i = 0; i < liveKeys.length; i++) if (liveKeys[i].indexOf('f|' + ROLE.first + '|') === 0) decoded++;
         zeusReady = decoded >= 20;
       }
       if (gateReady && zeusReady && inflight === 0 && queue.length === 0) return true;
@@ -3339,14 +5105,61 @@
     schedule(300);
   }
 
+  // Enter straight away only when the visitor just chose this realm (pick / deep link / in-place motion reload: see
+  // realm-boot.js). Every other load — first visit, reload, back/forward — stays on the Hall of Realms gate.
+  (function restoreRealm() {
+    if (!window.ISM_DIRECT || /^#grimoire/.test(location.hash)) return;
+    var attempts = 0;
+    function restore() {
+      if (!booted || (window.ISM_PRELOAD && window.ISM_PRELOAD.active && !ISM_PRELOAD.released)) {
+        if (++attempts < 12000) setTimeout(restore, 100);
+        return;
+      }
+      if (!gate.locked || gate.entering) { if (window.ISM_OPEN_DONE) window.ISM_OPEN_DONE(); return; }
+      var p = journeyTop();
+      if (window.ISM_OPENED && window.ISM_OPENED_P != null) p = clamp(Math.max(p, window.ISM_OPENED_P), p, 1);   // the opening landed exactly here
+      try {
+        var savedPos = sessionStorage.getItem('ism-motion-position');
+        sessionStorage.removeItem('ism-motion-position');
+        if (savedPos !== null) p = clamp(Math.max(p, parseFloat(savedPos) || 0), p, 1);
+      } catch (e) {}
+      unlockGate();
+      stopNow(p * maxScroll());
+      smoothP = p; updateDom(p); planDecode(p, true); render(p); needsRender = true;
+      // the page background held the opening's landing frame until #scene really shows that scene
+      if (window.ISM_OPENED) whenSceneShows(function () { render(p); if (window.ISM_OPEN_DONE) window.ISM_OPEN_DONE(); }, 6000);
+    }
+    setTimeout(restore, 0);
+  })();
+
+  // the surface a realm module (japanese-trials.js) builds its trials on
+  window.ISM_ENGINE = {
+    realm: RLM, RM: RM, state: state, hooks: HOOKS, audio: audio, CI: CI, JUMPS: JUMPS, BOUNDS: BOUNDS,
+    flash: flash, shake: shake, burst: burst, regrade: regrade, setTrack: setTrack,
+    chapterAt: chapterAt, progress: getProgress, gateLocked: function () { return gate.locked; },
+    render: function () { needsRender = true; },
+    scrollStop: function () { if (lenis) lenis.stop(); }, scrollStart: function () { if (lenis && !gate.locked) lenis.start(); },
+    openEpisode: function (k) { openEpisode(k); }, openForge: openForge,
+    bolt: function (x1, y1, x2, y2, power) { spawnBolt(x1, y1, x2, y2, power); },
+    size: function () { return { w: VW, h: VH }; }
+  };
+
   // QA hook (read-only helpers for automated checks)
   window.__trials = {
+    webLinks: function () { return WEB_LINKS.map(function (L) { return { a: L.a, b: L.b, draw: L.draw, x: L.gx, y: L.gy, m: L.pts[14], dx: L.dx, dy: L.dy, lab: L.lab }; }); }, webSparks: function () { return webSparks.length; }, fin: function () { return fin.state; }, finT: function () { return fin.t; },
+    opening: function () { return openThreads.map(function (o) { return { draw: +o.draw.toFixed(3), alpha: +o.alpha.toFixed(3) }; }); },
+    webCamera: function () { return { rx: webCam.rx, ry: webCam.ry, rz: webCam.rz }; },
+    mem: function () { return { bitmaps: Object.keys(decLive).length, pending: Object.keys(decPending).length }; },
+    entry: function () { return window.ISM_ENTRY; }, defaultRealm: function () { return window.ISM_DEFAULT_REALM || null; }, preload: function () { return window.ISM_PRELOAD; },
     state: state, gate: gate, BOUNDS: BOUNDS, JUMPS: JUMPS, CI: CI, keys: CHAPTERS.map(function (c) { return c.key; }), look: wLook,
     progress: function () { return smoothP; }, frameT: function (ci, p) { return chapterFrame(ci, p === undefined ? smoothP : p); }, bounds: function () { return BOUNDS.slice(); }, wipe: WIPE, pullEnd: PULL_END, decodes: function () { return { n: decCount, live: Object.keys(decLive).length, booted: booted, ms: decMs }; }, chapter: function () { return currentChapter; },
-    nav: navTo, enterGreek: enterGreek, goGate: goGate, nodes: WEB_NODES,
+    setGuided: setGuided, reducedMotion: function () { return !!RM; },
+    landing: landingFor, nav: navTo, enterGreek: enterRealm, enterRealm: enterRealm, switchRealm: switchRealm, openForge: openForge, realmIndex: realmIndex, realm: RLM.id, goGate: goGate, nodes: WEB_NODES,
     drawn: function () { return drawnInfo; },
     gateVideo: function () { var v = gv.el; return { present: !!v, currentTime: v ? v.currentTime : 0, playbackRate: v ? v.playbackRate : 0, paused: v ? v.paused : true, readyState: v ? v.readyState : 0, videoWidth: v ? v.videoWidth : 0, duration: v ? v.duration : 0, usable: gvUsable(), fallback: !gvUsable(), failed: gv.failed, blocked: gv.blocked, prog: v ? gateProg(v.currentTime) : 0, zf: gate.xf ? gate.xf.zf : 1 }; },
     bitmaps: function () { return Object.keys(decLive).length; }, decMs: function () { return decMs; },
+    guided: function () { return { enabled: guidedOn(), on: guide.on, ci: guide.ci, kind: guide.kind, from: guide.from, to: guide.to, locked: finLock !== null, rest: CHAPTERS.map(function (c, i) { return i ? restAt(i) : 0; }), top: journeyTop() }; },
+    cut: function () { return { on: cut.on, phase: cut.phase }; }, smokeJump: function (p) { smokeJump(p); },
     jump: function (p, instant) { scrollToProgress(p, instant); if (instant) smoothP = p; }
   };
 })();

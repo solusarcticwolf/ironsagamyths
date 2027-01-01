@@ -59,13 +59,13 @@ img { display: block; max-width: 100%; }
 
 .sr-only {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; top: -10000px; /* parked off-screen (above): never a phantom text box over visible UI */
 }
 
 :focus { outline: none; }
 :focus-visible { outline: 1px solid var(--gold-hi); outline-offset: 3px; }
 
-.track { position: relative; width: 100%; height: 24400px; pointer-events: none; } /* 10 chapters; each trial keeps its old scroll length */
+.track { position: relative; width: 100%; height: 22431px; pointer-events: none; } /* 10 chapters; 22431 = 1.025 × (24400/1.115): earlier chapters keep their px length, the finale web (span 0.05) draws itself on a clock */
 
 /* ============================ STAGE ============================ */
 .stage {
@@ -102,7 +102,7 @@ img { display: block; max-width: 100%; }
     radial-gradient(40% 30% at 20% 70%, rgba(170, 185, 198, .38), transparent 70%),
     radial-gradient(35% 28% at 75% 60%, rgba(150, 165, 180, .32), transparent 70%),
     radial-gradient(50% 35% at 50% 95%, rgba(190, 200, 210, .4), transparent 70%);
-  filter: blur(20px);
+  filter: none;
   animation: fogDrift 26s linear infinite alternate;
 }
 .fog i:nth-child(2) { animation-duration: 34s; animation-direction: alternate-reverse; transform: scale(1.3); opacity: .7; }
@@ -318,7 +318,6 @@ body.gate-compact .portal {
   border-radius: 3px;
   border: 1px solid color-mix(in srgb, var(--realm) 35%, rgba(201,210,217,.14));
   background: linear-gradient(180deg, rgba(14,14,20,.72), rgba(6,6,9,.86));
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
 body.gate-compact .portal::before {
   content: ""; position: absolute; left: 50%; top: -1px; width: 38%; height: 1px; transform: translateX(-50%);
@@ -340,8 +339,6 @@ body.gate-compact .gate__copy { top: calc(var(--hud-h) + 14px); bottom: auto; }
   background: linear-gradient(180deg, rgba(14,14,20,.72), rgba(6,6,9,.86));
   border: 1px solid rgba(200,155,82,.22);
   border-radius: 3px;
-  backdrop-filter: blur(10px) saturate(1.1);
-  -webkit-backdrop-filter: blur(10px) saturate(1.1);
   box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.04);
 }
 .trial::before, .trial::after {
@@ -518,7 +515,6 @@ body.gate-compact .gate__copy { top: calc(var(--hud-h) + 14px); bottom: auto; }
   display: inline-flex; align-items: center; gap: 12px; margin-top: 22px;
   padding: 6px 14px 6px 6px; text-align: left;
   border: 1px solid rgba(200,155,82,.4); background: rgba(5,5,7,.5);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   transition: border-color .4s var(--ease), background .4s, transform .4s var(--ease);
 }
 .preview:hover { border-color: var(--gold); background: rgba(200,155,82,.1); transform: translateY(-2px); }
@@ -644,11 +640,27 @@ body.gate-compact .gate__copy { top: calc(var(--hud-h) + 14px); bottom: auto; }
 /* ----- Trial IV: the gaze ----- */
 .trial--gaze { right: calc(var(--pad) + 56px); width: 400px; }
 
-/* ----- Trial V: the Frozen Threshold (no choice: keep descending; look back and it sees you) ----- */
-.trial--frost { left: var(--pad); width: 380px; border-color: rgba(170,205,240,.26); }
-.trial--frost .trial__label b { color: #bfe0ff; }
-.trial--frost .trial__hint { color: #cfe2f5; }
-.trial--frost.is-seen { border-color: rgba(190,220,255,.6); box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), 0 0 40px -12px rgba(150,200,255,.6); }
+/* ----- Trial V: the Crossroads (light Hecate's twin torches, then turn the iron key) ----- */
+.trial--hecate { left: var(--pad); width: 420px; border-color: rgba(233,180,90,.26); }
+.trial--hecate .trial__label b { color: #f0bd62; }
+.trial--hecate .choice[data-hec="torchL"], .trial--hecate .choice[data-hec="torchR"] { --accent: #ffad42; }
+.trial--hecate .choice[data-hec="key"] { --accent: #5fe0cf; }
+.choice[data-hec] { min-height: 74px; }
+.choice[data-hec][aria-disabled="true"] { opacity: .5; border-style: dashed; }
+.choice[data-hec][aria-disabled="true"]:hover { transform: none; border-color: rgba(201,210,217,.16); color: var(--mist); }
+.choice[data-hec][aria-disabled="true"]:hover svg { transform: none; }
+.choice[data-hec]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.choice[data-hec] svg { stroke-linecap: round; stroke-linejoin: round; }
+.choice[data-hec][aria-pressed="true"] svg { fill: none; }
+.choice[data-hec][aria-pressed="true"] svg .flame { fill: var(--accent); filter: drop-shadow(0 0 5px var(--accent)); animation: hecFlame .22s steps(2) infinite alternate; transform-origin: 12px 10px; }
+.choice[data-hec="key"][aria-pressed="true"] svg { filter: drop-shadow(0 0 6px var(--accent)); }
+@keyframes hecFlame { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(.92, 1.08) skewX(3deg); } }
+.trial--hecate.is-unlocked { border-color: rgba(95,224,207,.6); box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), 0 0 40px -12px rgba(95,224,207,.6); }
+.trial--hecate.is-nudged .choice[data-hec="key"] { animation: hecNudge .4s var(--ease); }
+@keyframes hecNudge { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.stage.is-hecate-lit::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(60% 70% at 50% 45%, rgba(255,170,60,.16), transparent 70%); animation: hecGlow 1.8s var(--ease) forwards; }
+.stage.is-hecate-open::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(55% 65% at 50% 55%, rgba(95,224,207,.24), transparent 70%); animation: hecGlow 2.4s var(--ease) forwards; }
+@keyframes hecGlow { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 
 @property --clear { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
 .petrify {
@@ -988,7 +1000,6 @@ body.gate-compact .gate__copy { top: calc(var(--hud-h) + 14px); bottom: auto; }
 .modal__backdrop {
   position: absolute; inset: 0;
   background: radial-gradient(80% 80% at 50% 50%, rgba(20,8,4,.88), rgba(2,2,3,.97));
-  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   animation: fadeIn .5s var(--ease) both;
 }
 .modal__frame {
@@ -1049,30 +1060,37 @@ body.gate-compact .gate__copy { top: calc(var(--hud-h) + 14px); bottom: auto; }
 /* ============================ CURSOR ============================ */
 .cursor { display: none; }
 html.has-cursor, html.has-cursor * { cursor: none !important; }
+html.has-cursor input, html.has-cursor textarea, html.has-cursor select, html.has-cursor [contenteditable] { cursor: text !important; } /* none exist today; keeps a caret if a field is ever added */
 html.has-cursor .cursor { display: block; }
 .cursor__ring, .cursor__dot {
-  position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none;
-  border-radius: 50%; will-change: transform;
+  position: fixed; left: 0; top: 0; z-index: 2147483000; pointer-events: none;
+  border-radius: 50%; will-change: translate;
 }
+.cursor * { pointer-events: none; }
+/* a thin bronze ring that trails the pointer; it swells (individual `scale`, applied after JS `translate`) over interactives */
 .cursor__ring {
-  width: 38px; height: 38px; margin: -19px 0 0 -19px;
-  border: 1px solid rgba(233,201,135,.7);
+  width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border: 1px solid rgba(200,155,82,.75);
+  box-shadow: 0 0 0 rgba(200,155,82,0);
   display: grid; place-items: center;
-  transition: width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease), background .35s, border-color .35s;
+  scale: 1;
+  transition: scale .3s var(--ease), box-shadow .3s var(--ease), width .35s var(--ease), height .35s var(--ease), margin .35s var(--ease), background .35s, border-color .35s;
 }
-.cursor__ring::before, .cursor__ring::after {
-  content: ""; position: absolute; background: rgba(233,201,135,.6);
+/* the dot sits exactly on the pointer: a small glowing ember with a gold heart */
+.cursor__dot {
+  width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  background: radial-gradient(circle, #ffe9b8 0%, var(--ember-hi) 55%, var(--ember) 100%);
+  box-shadow: 0 0 6px 1px rgba(255,138,76,.8), 0 0 14px 3px rgba(224,90,43,.35);
 }
-.cursor__ring::before { width: 1px; height: 6px; top: -4px; left: 50%; box-shadow: 0 calc(38px + 2px) 0 rgba(233,201,135,.6); }
-.cursor__ring::after { height: 1px; width: 6px; left: -4px; top: 50%; box-shadow: calc(38px + 2px) 0 0 rgba(233,201,135,.6); }
-.cursor__dot { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: var(--ember-hi); box-shadow: 0 0 8px var(--ember); }
 .cursor__label { font-size: 8.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #1b1206; opacity: 0; transition: opacity .2s; }
-.cursor.is-hover .cursor__ring { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-color: var(--gold); }
-.cursor.is-hover .cursor__ring::before, .cursor.is-hover .cursor__ring::after { opacity: 0; }
+.cursor.is-hover .cursor__ring { scale: 1.35; border-color: var(--gold); box-shadow: 0 0 14px rgba(200,155,82,.45), inset 0 0 8px rgba(200,155,82,.2); }
 .cursor.is-label .cursor__ring { width: 74px; height: 74px; margin: -37px 0 0 -37px; background: rgba(233,201,135,.92); border-color: transparent; }
 .cursor.is-label .cursor__label { opacity: 1; }
 .cursor.is-drag .cursor__ring { width: 96px; height: 96px; margin: -48px 0 0 -48px; border-color: var(--teal); background: rgba(63,224,197,.08); }
 .cursor.is-hidden .cursor__ring, .cursor.is-hidden .cursor__dot { opacity: 0; }
+@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+  html.has-cursor .cursor { display: none; }
+}
 
 .noscript { position: fixed; inset: auto 0 0 0; z-index: 400; padding: 16px; text-align: center; background: #000; color: var(--bone); }
 
@@ -1135,6 +1153,9 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
     0 0 26px rgba(200,155,82,.3);
   transition: transform .5s var(--ease), box-shadow .5s var(--ease), filter .5s;
 }
+.wnode__face { display: block; overflow: hidden; }
+.wnode__portrait { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.wnode__face::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 42%, rgba(5,5,7,0), rgba(5,5,7,.55)); pointer-events: none; }
 .wnode__halo {
   position: absolute; inset: -14px; border-radius: 50%;
   border: 1px solid rgba(200,155,82,.35);
@@ -1199,7 +1220,6 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
 .forge__backdrop {
   position: absolute; inset: 0;
   background: radial-gradient(70% 70% at 50% 50%, rgba(20,8,4,.55), rgba(2,2,3,.82));
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   animation: fadeIn .45s var(--ease) both;
 }
 .forge__panel {
@@ -1211,7 +1231,6 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
     linear-gradient(180deg, rgba(22,19,18,.86), rgba(7,6,8,.94));
   border: 1px solid rgba(200,155,82,.35);
   box-shadow: 0 40px 120px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.05), 0 0 80px -30px var(--realm);
-  backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1);
   animation: forgeIn .7s var(--ease) both;
 }
 .forge__panel::before, .forge__panel::after { content: ""; position: absolute; width: 14px; height: 14px; border: 1px solid var(--gold); }
@@ -1265,7 +1284,8 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
 /* ============================ RESPONSIVE ============================ */
 @media (max-width: 1280px) {
   .hud-chapter__depth { display: none; }
-  .trial--bolt, .trial--gaze, .trial--frost { width: 360px; }
+  .trial--bolt, .trial--gaze { width: 360px; }
+  .trial--hecate { width: 390px; }
   .trial--aegis { width: 400px; }
   .trial--sea { width: 440px; }
   .tracker__t b { display: none; }
@@ -1342,7 +1362,7 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
   .obol { width: 58px; height: 58px; }
   .obol__glyph { font-size: 26px; }
   .trial__hint { font-size: 12px; margin-bottom: 8px; }
-  .choice, .choice[data-hound], .choice[data-sea], .choice[data-aegis], .choice[data-gaze] { min-height: 60px; font-size: 9px; letter-spacing: .12em; padding: 9px 4px; gap: 6px; }
+  .choice, .choice[data-hound], .choice[data-sea], .choice[data-aegis], .choice[data-gaze], .choice[data-hec] { min-height: 60px; font-size: 9px; letter-spacing: .12em; padding: 9px 4px; gap: 6px; }
   .choice svg { width: 18px; height: 18px; }
   .inscription { font-size: 13px; margin-top: 10px; min-height: 0; }
   .inscription--sm { font-size: 12.5px; margin-top: 8px; }
@@ -1433,4 +1453,63 @@ body.gate-locked .hud-realms { opacity: .35; pointer-events: none; }
   .warp.is-on .warp__img { animation: none; opacity: 1; transform: none; }
   .warp.is-on .warp__flare { animation: none; opacity: .6; transform: none; }
   .forge__embers i { display: none; }
+}
+
+/* Hidden finales and chapters should not keep compositing animated layers. */
+.ch:not(.is-live) *, .ch:not(.is-live) *::before, .ch:not(.is-live) *::after { animation-play-state: paused !important; }
+.petrify:not(.is-on):not(.is-marked) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.stage.in-finale .fog { display: none; }
+
+/* ============================ GATE: REMEMBERED REALM + REALM PROGRESS RING ============================ */
+/* the visitor's remembered realm: a soft, slow glow on its gate (the canvas adds the arch light; this is the DOM / compact-grid part) */
+.portal.is-default .portal__glow { opacity: .42; transform: scale(1); animation: portalDefault 5.2s ease-in-out infinite; }
+.portal.is-default:hover .portal__glow, .portal.is-default:focus-visible .portal__glow { animation: none; }
+.portal.is-default .portal__label b { text-shadow: 0 0 22px color-mix(in srgb, var(--realm) 70%, transparent), 0 2px 18px rgba(0,0,0,.95); }
+@keyframes portalDefault { 0%, 100% { opacity: .65; } 50% { opacity: .9; } }
+.portal.is-default:not(:hover):not(:focus-visible) .portal__glow {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--realm) 48%, transparent), inset 0 0 28px -12px var(--realm), 0 0 32px -12px var(--realm);
+}
+body.gate-compact .portal.is-default {
+  border-color: color-mix(in srgb, var(--realm) 75%, transparent);
+  box-shadow: 0 0 22px -8px var(--realm), inset 0 0 18px -10px var(--realm);
+}
+
+/* "Continue to <Realm>" — one-click shortcut under the gate hint */
+.gate__continue {
+  margin: 14px auto 0; display: inline-flex; align-items: center; gap: 12px; cursor: pointer;
+  padding: 9px 20px 9px 22px; border-radius: 999px;
+  border: 1px solid rgba(233,201,135,.42);
+  background: linear-gradient(180deg, rgba(22,19,14,.78), rgba(8,7,7,.88));
+  font-family: var(--sans); font-size: 10.5px; font-weight: 600; letter-spacing: .34em; text-transform: uppercase; color: var(--bone);
+  box-shadow: 0 0 26px -10px rgba(233,201,135,.55);
+  transition: border-color .4s var(--ease), box-shadow .4s var(--ease), color .4s, transform .5s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.gate__continue[hidden] { display: none; }
+.gate__continue b { font-family: var(--serif); font-weight: 700; letter-spacing: .24em; color: var(--gold-hi); }
+.gate__continue i { font-style: normal; color: var(--gold); transition: transform .5s var(--ease); }
+.gate__continue:hover, .gate__continue:focus-visible { border-color: rgba(233,201,135,.85); box-shadow: 0 0 34px -6px rgba(233,201,135,.7); color: #fff; outline: none; transform: translateY(-1px); }
+.gate__continue:hover i, .gate__continue:focus-visible i { transform: translateX(4px); }
+body.is-entering .gate__continue { opacity: 0; pointer-events: none; }
+
+/* realm progress ring: over the opening flare while a chosen realm's first scenes finish downloading */
+.realm-ring {
+  position: fixed; inset: 0; z-index: 135; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  --ring: #e9c987; background: radial-gradient(70% 70% at 50% 50%, rgba(5,5,7,.9), rgba(5,5,7,.97));
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s var(--ease), visibility .5s;
+}
+.realm-ring.is-on { opacity: 1; visibility: visible; pointer-events: auto; }
+.realm-ring__inner { position: relative; width: 132px; height: 132px; display: grid; place-items: center; }
+.realm-ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.realm-ring__track { fill: none; stroke: rgba(201,210,217,.14); stroke-width: 1.5; }
+.realm-ring__arc {
+  fill: none; stroke: var(--ring); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 7px var(--ring)); transition: stroke-dashoffset .35s linear;
+}
+.realm-ring__pct { font-family: var(--serif); font-weight: 700; font-size: 22px; letter-spacing: .12em; color: var(--bone); font-variant-numeric: tabular-nums; margin-right: -.12em; }
+.realm-ring__line { margin: 26px 0 0; font-family: var(--serif); font-weight: 700; font-size: 13px; letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: var(--bone); }
+.realm-ring__mb { margin: 10px 0 0; font-size: 10px; letter-spacing: .26em; color: var(--slate); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+@media (prefers-reduced-motion: reduce) {
+  .portal.is-default .portal__glow { animation: none; }
+  .realm-ring, .realm-ring__arc { transition: none; }
 }
