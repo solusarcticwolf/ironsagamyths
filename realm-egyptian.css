@@ -1,0 +1,507 @@
+/* =========================================================================
+   IRON SAGA MYTHS — the Egyptian realm  (loads after v2.css, realm-japanese.css and realm-norse.css)
+   Everything here is scoped to html[data-realm="egyptian"]. The Hall of Realms entry gate keeps its exact look:
+   the palette only switches on once the visitor is past the gate (html.ism-at-gate is removed by the engine).
+   No backdrop-filter / blur anywhere.
+   ========================================================================= */
+
+/* ==== SECTION A · PALETTE, GRADE, SCRIMS, FRAMING (owner: realm build) ==== */
+/* ---- palette tokens (reuse the engine's --gold family so every shared component picks them up) ---- */
+html[data-realm="egyptian"]:not(.ism-at-gate),
+html[data-realm="egyptian"] body.ism-grim-open {
+  --gold: #e6b25a;
+  --gold-hi: #ffe9b8;
+  --gold-lo: #9a6a22;
+  --ember: #e08a3c;
+  --ember-hi: #f0b060;
+  --accent: #ffb45a;
+  --crimson: #c2432e;
+  --eg-aurora: #ffb45a;
+  --eg-aurora-hi: #ffe9b8;
+  --eg-lapis: #26619c;
+  --eg-lapis-hi: #6fa3d8;
+  --eg-night: #0b1026;
+  --eg-fire: #e08a3c;
+  --eg-set: #b23a2a;
+  --eg-sek: #a8281e;
+  --eg-duat: #14213d;
+  --eg-duat-gold: #d4a24a;
+  --eg-fire-hi: #f0b060;
+}
+html[data-realm="egyptian"]:not(.ism-at-gate) .ism-nav,
+html[data-realm="egyptian"]:not(.ism-at-gate) .ism-seal-fab,
+html[data-realm="egyptian"] .ism-grim {
+  --ism-gold: #e6b25a;
+  --ism-gold-hi: #ffe9b8;
+  --ism-gold-lo: #9a6a22;
+  --ism-line: rgba(230, 178, 90, .3);
+  --ism-crimson: #8e2a22;
+}
+
+/* ---- cursor: gold ring, torch dot ---- */
+html[data-realm="egyptian"]:not(.ism-at-gate) .cursor__ring { border-color: rgba(230, 178, 90, .85); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .cursor__dot {
+  background: radial-gradient(circle, #fff6e0 0%, #ffb45a 52%, #b8761f 100%);
+  box-shadow: 0 0 6px 1px rgba(255, 180, 90, .85), 0 0 14px 3px rgba(38, 97, 156, .4);
+}
+html[data-realm="egyptian"]:not(.ism-at-gate) .cursor.is-hover .cursor__ring {
+  border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 180, 90, .5), inset 0 0 8px rgba(38, 97, 156, .25);
+}
+html[data-realm="egyptian"]:not(.ism-at-gate) .cursor.is-label .cursor__ring,
+html[data-realm="egyptian"]:not(.ism-at-gate) .cursor.is-portal .cursor__ring { background: rgba(255, 233, 184, .92); }
+
+
+/* ---- the fixed scroll track: 10 chapters (same span total as Greek: 1.025 × 21884) ---- */
+html[data-realm="egyptian"] .track { height: 22431px; }
+
+/* ---- fog: warm dust over lapis night ---- */
+html[data-realm="egyptian"]:not(.ism-at-gate) .fog i {
+  background:
+    radial-gradient(42% 30% at 20% 72%, rgba(232, 196, 130, .16), transparent 70%),
+    radial-gradient(36% 28% at 78% 58%, rgba(60, 100, 160, .14), transparent 70%),
+    radial-gradient(52% 36% at 50% 96%, rgba(214, 170, 100, .2), transparent 70%);
+}
+html[data-realm="egyptian"]:not(.ism-at-gate) .fog i:nth-child(3) { background: radial-gradient(60% 40% at 60% 36%, rgba(38, 97, 156, .14), transparent 70%); }
+
+/* ---- scrim + vignette: deep lapis-black top and bottom so the art feels lit by torchlight ---- */
+html[data-realm="egyptian"] .stage[data-key^="egypt-"] .scrim {
+  background:
+    linear-gradient(180deg, rgba(5, 6, 14, .5) 0%, rgba(5, 6, 14, 0) 18%),
+    linear-gradient(0deg, rgba(5, 6, 14, .62) 0%, rgba(5, 6, 14, 0) 32%);
+}
+html[data-realm="egyptian"] .stage[data-key^="egypt-"] .vignette { background: radial-gradient(125% 95% at 50% 50%, transparent 58%, rgba(3, 4, 10, .56) 100%); }
+
+/* Sphinx: copy sits on dark sky and sand at the left; keep the lit face and the braziers clean */
+html[data-realm="egyptian"] .stage[data-key="egypt-sphinx"] .scrim {
+  background:
+    linear-gradient(90deg, rgba(5, 6, 14, .34) 0%, rgba(5, 6, 14, 0) 44%),
+    linear-gradient(180deg, rgba(5, 6, 14, .44) 0%, rgba(5, 6, 14, 0) 16%),
+    linear-gradient(0deg, rgba(5, 6, 14, .56) 0%, rgba(5, 6, 14, 0) 28%);
+}
+/* Horus vs Set (weak spot): two gods flank the glowing wedjat. Darken both outer flanks so the copy/panels read cleanly
+   and the eye in the middle is the brightest thing on screen; the centre stays open. */
+html[data-realm="egyptian"] .stage[data-key="egypt-horus-set"] .scrim {
+  background:
+    radial-gradient(ellipse 22% 30% at 50% 36%, rgba(255, 190, 90, .06) 0%, transparent 100%),
+    linear-gradient(90deg, rgba(4, 5, 12, .42) 0%, rgba(4, 5, 12, 0) 26%),
+    linear-gradient(270deg, rgba(4, 5, 12, .4) 0%, rgba(4, 5, 12, 0) 24%),
+    linear-gradient(180deg, rgba(4, 5, 12, .5) 0%, rgba(4, 5, 12, 0) 18%),
+    linear-gradient(0deg, rgba(4, 5, 12, .6) 0%, rgba(4, 5, 12, 0) 30%);
+}
+html[data-realm="egyptian"] .stage[data-key="egypt-horus-set"] .vignette { background: radial-gradient(110% 90% at 50% 46%, transparent 52%, rgba(2, 3, 9, .62) 100%); }
+/* Set: a wall of red sand, so the scrim is light and only the edges drop to black */
+html[data-realm="egyptian"] .stage[data-key="egypt-set-storm"] .scrim {
+  background:
+    linear-gradient(180deg, rgba(8, 3, 4, .4) 0%, rgba(8, 3, 4, 0) 14%),
+    linear-gradient(0deg, rgba(8, 3, 4, .5) 0%, rgba(8, 3, 4, 0) 26%);
+}
+/* Thoth: shelves of scrolls on the left are busy: a gentle dark lift behind the copy, moonlight stays */
+html[data-realm="egyptian"] .stage[data-key="egypt-thoth"] .scrim {
+  background:
+    linear-gradient(90deg, rgba(5, 5, 10, .4) 0%, rgba(5, 5, 10, 0) 42%),
+    linear-gradient(180deg, rgba(5, 5, 10, .5) 0%, rgba(5, 5, 10, 0) 18%),
+    linear-gradient(0deg, rgba(5, 5, 10, .58) 0%, rgba(5, 5, 10, 0) 30%);
+}
+/* Sekhmet: black to the left, red sky behind her: keep the vignette off her */
+html[data-realm="egyptian"] .stage[data-key="egypt-sekhmet"] .vignette { background: radial-gradient(120% 95% at 50% 50%, transparent 58%, rgba(0, 0, 0, .6) 100%); }
+/* Duat (weak spot): the right-hand scribe (Thoth) is a composite. A soft dark vignette around the neck / wall join and the
+   lighter wall patch where the crown was removed, so the seam blends into the hall. Position follows the art (~81% / 40%). */
+html[data-realm="egyptian"] .stage[data-key="egypt-duat-weighing"] .scrim {
+  background:
+    radial-gradient(ellipse 13% 17% at 81% 40%, rgba(5, 9, 20, .3) 0%, rgba(5, 9, 20, .16) 52%, transparent 100%),
+    radial-gradient(ellipse 22% 30% at 82% 34%, rgba(4, 7, 16, .24) 0%, transparent 100%),
+    linear-gradient(270deg, rgba(3, 5, 12, .4) 0%, rgba(3, 5, 12, 0) 22%),
+    linear-gradient(180deg, rgba(3, 5, 12, .52) 0%, rgba(3, 5, 12, 0) 20%),
+    linear-gradient(0deg, rgba(3, 5, 12, .66) 0%, rgba(3, 5, 12, 0) 32%);
+}
+html[data-realm="egyptian"] .stage[data-key="egypt-duat-weighing"] .vignette { background: radial-gradient(120% 95% at 48% 50%, transparent 54%, rgba(0, 0, 0, .66) 100%); }
+/* Portrait phones: the Thoth, Sekhmet and Duat stills are crops or soft extensions, so blend the top and bottom edges into black */
+@media (max-width: 767px) {
+  html[data-realm="egyptian"] .stage[data-key="egypt-thoth"] .scrim,
+  html[data-realm="egyptian"] .stage[data-key="egypt-sekhmet"] .scrim {
+    background:
+      linear-gradient(180deg, rgba(4, 4, 10, .74) 0%, rgba(4, 4, 10, .3) 14%, rgba(4, 4, 10, 0) 28%),
+      linear-gradient(0deg, rgba(4, 4, 10, .82) 0%, rgba(4, 4, 10, .4) 16%, rgba(4, 4, 10, 0) 34%);
+  }
+  html[data-realm="egyptian"] .stage[data-key="egypt-duat-weighing"] .scrim {
+    background:
+      linear-gradient(180deg, rgba(3, 5, 12, .9) 0%, rgba(3, 5, 12, .5) 16%, rgba(3, 5, 12, 0) 32%),
+      linear-gradient(0deg, rgba(3, 5, 12, .92) 0%, rgba(3, 5, 12, .55) 18%, rgba(3, 5, 12, 0) 36%);
+  }
+}
+
+/* Copy columns kept clear of each scene's subject (desktop) */
+@media (min-width: 768px) {
+  html[data-realm="egyptian"] .ch[data-key="egypt-sphinx"] .copy { max-width: min(480px, 36vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-ra-apep"] .copy { max-width: min(400px, 27vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-isis-osiris"] .copy { max-width: min(400px, 27vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-set-storm"] .copy { max-width: min(440px, 32vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-horus-set"] .copy { max-width: min(380px, 26vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-thoth"] .copy { max-width: min(460px, 34vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-sekhmet"] .copy { max-width: min(420px, 28vw); }
+  html[data-realm="egyptian"] .ch[data-key="egypt-duat-weighing"] .copy { max-width: min(400px, 27vw); }
+  /* titles that would run into a god's halo / crown are set a step smaller */
+  html[data-realm="egyptian"] .ch[data-key="egypt-ra-apep"] .title--eg,
+  html[data-realm="egyptian"] .ch[data-key="egypt-horus-set"] .title--eg,
+  html[data-realm="egyptian"] .ch[data-key="egypt-isis-osiris"] .title--eg,
+  html[data-realm="egyptian"] .ch[data-key="egypt-duat-weighing"] .title--eg { font-size: clamp(28px, 3.3vw, 52px); }
+}
+
+/* ---- the trial panels (the smoky panels come from v2.css; the trim goes gold) ---- */
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial { border-color: rgba(230, 178, 90, .3); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial::before,
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial::after { border-color: var(--gold-hi); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .preview { border-color: rgba(230, 178, 90, .45); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .preview:hover { border-color: var(--gold-hi); background-color: rgba(255, 180, 90, .1); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .tracker__item { border-color: rgba(230, 178, 90, .2); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .tracker__item.is-done { border-color: rgba(230, 178, 90, .55); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .tracker__item.is-pulse { animation: egPulse .9s var(--ease); }
+@keyframes egPulse { 0% { box-shadow: 0 0 0 0 rgba(255, 180, 90, .7); } 100% { box-shadow: 0 0 0 16px rgba(255, 180, 90, 0); } }
+html[data-realm="egyptian"] .trial.is-done { border-color: rgba(255, 233, 184, .62); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 0 42px -12px rgba(255, 180, 90, .55); }
+html[data-realm="egyptian"] .trial--eg { width: 440px; max-width: calc(100vw - 2 * var(--pad)); }
+html[data-realm="egyptian"] .trial--eg-left { left: var(--pad); right: auto; }
+html[data-realm="egyptian"] .trial--eg-right { right: calc(var(--pad) + 276px); left: auto; } /* clear the depth readout */
+html[data-realm="egyptian"] .trial--eg .trial__label b { color: var(--gold-hi); }
+html[data-realm="egyptian"] .trial--eg .inscription { min-height: 0; }
+html[data-realm="egyptian"] body .trial--eg {
+  background: radial-gradient(ellipse 110% 100% at 18% 48%, rgba(11, 12, 22, .93) 0%, rgba(8, 9, 18, .88) 45%, rgba(5, 6, 14, .8) 100%);
+}
+html[data-realm="egyptian"] .trial--eg .trial__hint { font-size: 14px; color: #fbf3e2; }
+html[data-realm="egyptian"] .trial--eg .eg-count { font-size: 12px; color: #f1e6d0; }
+html[data-realm="egyptian"] .trial--eg .inscription, html[data-realm="egyptian"] .trial--eg .inscription--sm { color: #fbf3e2; opacity: 1; font-size: 14px; }
+html[data-realm="egyptian"] .trial--eg .trial__label { color: #f1e6d0; }
+
+/* ---- Episode reel: clearly-marked placeholders (shared with Japanese styling, recoloured) ---- */
+html[data-realm="egyptian"] .ep--soon { border-style: dashed; border-color: rgba(230, 178, 90, .55); }
+html[data-realm="egyptian"] .ep--soon .ep__soon { color: #fff3dc; background: #8e4a18; border: 1px solid #f0b060; }
+html[data-realm="egyptian"] .ep--soon:hover { border-color: var(--gold-hi); }
+html[data-realm="egyptian"] .ep--soon .ep__myth { color: var(--gold-hi); }
+html[data-realm="egyptian"] .reel__head { flex-wrap: wrap; justify-content: flex-start; }
+html[data-realm="egyptian"] .reel__head .reel__title { margin-right: auto; }
+html[data-realm="egyptian"] .ch.finale .finale__head .title { font-size: clamp(24px, min(4.4vw, 7.2vh), 70px); }
+@media (min-width: 768px) and (max-height: 940px) { html[data-realm="egyptian"] .ch.finale .finale__head .title { font-size: clamp(24px, min(3.8vw, 7.2vh), 58px); } }
+@media (max-width: 767px) { html[data-realm="egyptian"] .ch.finale .finale__head .title { font-size: clamp(22px, 7vw, 28px); } }
+html[data-realm="egyptian"] .legend li:first-child i { background: #e6b25a; }
+html[data-realm="egyptian"] .legend li:nth-child(2) i { background: #c2432e; }
+
+/* ---- the Duat: web nodes get a gold rim ---- */
+html[data-realm="egyptian"] .wnode__halo { box-shadow: 0 0 22px rgba(255, 180, 90, .45); }
+html[data-realm="egyptian"] .rail__ro-lab { white-space: nowrap; }
+
+
+/* ---- responsive shell (trial internals are in section B) ---- */
+@media (max-width: 1200px) {
+  html[data-realm="egyptian"] .trial--eg { width: 400px; }
+}
+@media (min-width: 768px) and (max-width: 1060px) {
+  html[data-realm="egyptian"] .trial--eg-right { right: calc(var(--pad) + 276px); }
+}
+@media (max-width: 1060px) {
+  html[data-realm="egyptian"] .ch--eg .copy { max-width: min(500px, 54vw); }
+}
+@media (max-width: 767px) {
+  html[data-realm="egyptian"] .trial { bottom: calc(var(--v2-dock-b) + var(--v2-dock-h) + 14px); }
+  html[data-realm="egyptian"] .trial--eg-right { right: var(--pad); }
+  html[data-realm="egyptian"] .title--eg { font-size: clamp(27px, 8.2vw, 37px); }
+  html[data-realm="egyptian"] .ch--eg .copy { max-width: none; }
+  html[data-realm="egyptian"] .ch--eg .caption { max-width: 32ch; }
+  html[data-realm="egyptian"] .trial--eg { width: auto; }
+  html[data-realm="egyptian"] .trial--eg .trial__hint { font-size: 12.5px; }
+  html[data-realm="egyptian"] .trial--eg .eg-count { font-size: 11px; }
+  html[data-realm="egyptian"] .trial--eg .inscription, html[data-realm="egyptian"] .trial--eg .inscription--sm { font-size: 12.5px; }
+  html[data-realm="egyptian"] .tracker__n { font-size: 9px; }
+}
+
+
+/* ==== SECTION B · TRIAL STYLES (owner: trials) — append below this line only ==== */
+
+/* ---- panel shell: lapis-night glass without blur, gold trim ---- */
+html[data-realm="egyptian"] .trial--eg {
+  --eg-gold: #FFB45A; --eg-deep: #C8922E; --eg-lapis: #26619C; --eg-night: #0B1026; --eg-torch: #E08A3C; --eg-set: #B23A2A; --eg-duat: #14213D; --eg-duat-gold: #D4A24A;
+  --eg-hi: #FFE2B0; --eg-line: rgba(255, 180, 90, .34);
+  width: 400px; max-width: calc(100vw - 2 * var(--pad)); padding: 16px 18px;
+}
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial--eg { border-color: rgba(212, 162, 74, .38); }
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial--eg::before,
+html[data-realm="egyptian"]:not(.ism-at-gate) .trial--eg::after { border-color: var(--eg-gold); }
+html[data-realm="egyptian"] body .trial--eg {
+  background: radial-gradient(ellipse 110% 100% at 18% 48%, rgba(11, 16, 38, .94) 0%, rgba(8, 12, 30, .88) 48%, rgba(5, 8, 20, .8) 100%);
+}
+html[data-realm="egyptian"] .trial--eg.is-done { border-color: rgba(255, 226, 176, .6); box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 0 40px -12px rgba(255, 180, 90, .55); }
+html[data-realm="egyptian"] .trial--eg-left { left: var(--pad); right: auto; }
+html[data-realm="egyptian"] .trial--eg-right { right: calc(var(--pad) + 276px); left: auto; }   /* clear the depth readout */
+html[data-realm="egyptian"] .trial--eg .trial__label { margin-bottom: 10px; color: #f1e6d0; }
+html[data-realm="egyptian"] .trial--eg .trial__label b { color: var(--eg-gold); }
+html[data-realm="egyptian"] .trial--eg .trial__hint { font-size: 13.5px; color: #f6eedf; margin: 0 0 6px; }
+html[data-realm="egyptian"] .trial--eg .inscription, html[data-realm="egyptian"] .trial--eg .inscription--sm { color: #f3e9d6; opacity: 1; font-size: 13.5px; min-height: 0; margin-top: 8px; }
+html[data-realm="egyptian"] .trial--eg .inscription.is-new { animation: egFade .6s var(--ease) both; }
+@keyframes egFade { from { opacity: .2; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* compact framing for the scenes where the art needs room */
+html[data-realm="egyptian"] .trial--eg-horus { width: 340px; }
+html[data-realm="egyptian"] .trial--eg-duat { width: 430px; }
+
+/* ---- shared controls ---- */
+.eg-row { display: flex; align-items: center; gap: 14px; }
+.eg-row--tight { gap: 12px; }
+.eg-row--top { align-items: flex-start; }
+.eg-copy { min-width: 0; flex: 1 1 auto; }
+.eg-icon { display: block; width: 40px; height: 40px; color: #ffd9a0; overflow: visible; }
+.eg-icon .f { fill: currentColor; }
+.eg-icon .f:not([opacity]) { opacity: .92; }
+.eg-icon .s { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.eg-icon .s2 { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.eg-icon .eye { fill: #0b1026; }
+.eg-count { margin: 4px 0 5px; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #dcd0b8; }
+.eg-count b { font-family: var(--serif); font-size: 18px; letter-spacing: .04em; color: var(--eg-gold); margin-right: 2px; }
+.eg-count span { color: var(--eg-gold); }
+.eg-pips { display: flex; gap: 7px; margin: 0 0 4px; }
+.eg-pips i { width: 10px; height: 10px; flex: none; transform: rotate(45deg); border: 1px solid rgba(255, 180, 90, .65); background: transparent; transition: background .35s, box-shadow .35s, transform .35s var(--ease); }
+.eg-pips i.is-on { background: var(--eg-gold); box-shadow: 0 0 9px var(--eg-deep); transform: rotate(45deg) scale(1.1); }
+.eg-main {
+  position: relative; flex: 0 0 auto; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; color: #ffe2b0;
+  border: 1.5px solid rgba(255, 180, 90, .7); touch-action: manipulation; -webkit-user-select: none; user-select: none;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 180, 90, .24), rgba(11, 16, 38, .6) 72%);
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease);
+}
+.eg-main:hover { transform: translateY(-2px); box-shadow: 0 0 22px -4px rgba(255, 180, 90, .7); }
+.eg-main .eg-icon { width: 36px; height: 36px; margin-top: -8px; }
+.eg-main__lab { position: absolute; left: 50%; bottom: 11px; transform: translateX(-50%); font-size: 8.5px; letter-spacing: .16em; text-transform: uppercase; color: #fff1d8; white-space: nowrap; }
+.eg-main.is-holding { transform: scale(.95); box-shadow: 0 0 30px -2px rgba(255, 180, 90, .85); touch-action: none; background: radial-gradient(circle at 50% 40%, rgba(255, 180, 90, .45), rgba(11, 16, 38, .6) 72%); }
+.eg-main[aria-disabled="true"], .eg-stone[aria-disabled="true"], .eg-piece[aria-disabled="true"], .eg-part[aria-disabled="true"], .eg-jar[aria-disabled="true"], .eg-say[aria-disabled="true"], .eg-side[aria-disabled="true"], .eg-wp[aria-disabled="true"] { cursor: default; }
+.eg-main.is-hit { animation: egHit .5s var(--ease); }
+.eg-main.is-miss, .eg-piece.is-miss, .eg-jar.is-miss, .eg-wp.is-miss { animation: egMiss .35s var(--ease); }
+@keyframes egHit { 0% { transform: scale(.92); box-shadow: 0 0 0 0 rgba(255, 200, 110, .85); } 100% { transform: none; box-shadow: 0 0 0 20px rgba(255, 200, 110, 0); } }
+@keyframes egMiss { 0%, 100% { transform: none; } 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+html[data-realm="egyptian"] .trial--eg :focus-visible { outline: 2px solid #ffe2b0; outline-offset: 3px; }
+
+/* I · the Sphinx's riddle and the three stones */
+.eg-riddle { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 9px 10px; border-left: 2px solid var(--eg-gold); background: rgba(255, 180, 90, .06); }
+.eg-riddle__t { flex: 1 1 auto; min-width: 0; }
+.eg-riddle__t p { margin: 0; }
+.eg-riddle__k { font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: #dcd0b8; }
+.eg-riddle__q { margin-top: 3px !important; font-family: var(--serif); font-size: 14px; line-height: 1.35; color: #fff1d8; min-height: 5.4em; }
+.eg-brazier { flex: none; width: 28px; margin-top: 2px; color: #7a5c34; transition: color .6s; }
+.eg-brazier .eg-icon { width: 28px; height: 28px; }
+.eg-brazier .eg-flame { fill: #3a2a18; transition: fill .6s; }
+.eg-brazier.is-lit { color: #e0a85a; }
+.eg-brazier.is-lit .eg-flame { fill: #ffb45a; }
+.eg-brazier.is-flare .eg-icon { animation: egFlare 1.1s var(--ease); }
+@keyframes egFlare { 0% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 180, 90, 0)); } 35% { transform: scale(1.25); filter: drop-shadow(0 0 9px rgba(255, 200, 110, 1)); } 100% { transform: none; filter: drop-shadow(0 0 3px rgba(255, 180, 90, .6)); } }
+.eg-stones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; }
+.eg-stone {
+  display: grid; place-items: center; align-content: center; gap: 2px; min-height: 64px; padding: 8px 6px; text-align: center; color: #f3e6cc;
+  border: 1px solid rgba(255, 180, 90, .4); border-radius: 40px 40px 3px 3px / 26px 26px 3px 3px;
+  background: linear-gradient(180deg, rgba(120, 96, 60, .3), rgba(24, 22, 30, .6));
+  transition: transform .3s var(--ease), border-color .3s, box-shadow .3s, opacity .3s;
+}
+.eg-stone:hover:not([aria-disabled="true"]) { transform: translateY(-2px); border-color: var(--eg-gold); }
+.eg-stone__n { font-size: 9px; letter-spacing: .2em; color: var(--eg-deep); }
+.eg-stone b { font-family: var(--serif); font-weight: 500; font-size: 13.5px; line-height: 1.15; }
+.eg-stone.is-wrong { animation: egMiss .4s var(--ease); border-color: #b23a2a; }
+.eg-stone.is-right { border-color: #ffe2b0; box-shadow: 0 0 22px -4px rgba(255, 180, 90, .8); background: linear-gradient(180deg, rgba(255, 180, 90, .3), rgba(24, 22, 30, .6)); }
+.eg-stone.is-dim { opacity: .4; }
+
+/* II · the serpent rears from the water */
+.eg-water { position: relative; flex: 1 1 auto; height: 88px; overflow: hidden; border: 1px solid rgba(38, 97, 156, .7); background: linear-gradient(180deg, rgba(20, 33, 61, .35), rgba(8, 14, 34, .85)); cursor: pointer; touch-action: manipulation; }
+.eg-water__zone { position: absolute; left: 0; right: 0; top: 0; height: 34%; background: repeating-linear-gradient(135deg, rgba(255, 180, 90, .3) 0 6px, rgba(200, 146, 46, .22) 6px 12px); border-bottom: 1px dashed rgba(255, 200, 110, .7); }
+.eg-water__head { position: absolute; left: 50%; bottom: -22%; width: 44px; margin-left: -22px; color: #6d2a22; transition: color .25s; }
+.eg-water__head .eg-icon { width: 44px; height: 50px; }
+.eg-water__wave { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(180deg, rgba(38, 97, 156, .8), rgba(11, 16, 38, .95)); border-top: 1px solid rgba(120, 170, 220, .5); }
+.eg-water.is-rear { border-color: var(--eg-gold); box-shadow: 0 0 18px -2px rgba(255, 180, 90, .8); }
+.eg-water.is-rear .eg-water__head { color: #ffd166; }
+.eg-water.is-struck .eg-water__head { animation: egMiss .4s var(--ease); }
+
+/* III · the golden mask and the bank */
+.eg-mask { --g: 0; flex: none; width: 74px; height: 92px; }
+.eg-mask svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.eg-mask .m { fill: rgba(255, 180, 90, calc(.1 + var(--g) * .8)); stroke: rgba(255, 200, 110, calc(.35 + var(--g) * .65)); stroke-width: 1.5; }
+.eg-mask .face { fill: rgba(255, 226, 176, calc(.08 + var(--g) * .72)); stroke: rgba(255, 226, 176, .5); stroke-width: 1; }
+.eg-mask .st { fill: none; stroke: #26619c; stroke-width: 2; stroke-linecap: round; opacity: calc(.25 + var(--g) * .75); }
+.eg-mask .eye { fill: none; stroke: #0b1026; stroke-width: 3; stroke-linecap: round; }
+.eg-mask.is-pulse svg { animation: egMaskPulse .8s var(--ease); }
+@keyframes egMaskPulse { 0% { filter: drop-shadow(0 0 0 rgba(255, 200, 110, 0)); } 40% { filter: drop-shadow(0 0 12px rgba(255, 200, 110, .95)); } 100% { filter: drop-shadow(0 0 5px rgba(255, 180, 90, .45)); } }
+.eg-bank { display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: flex-end; gap: 4px; height: 66px; margin: 10px 0 2px; padding: 0 4px; border-bottom: 2px solid rgba(200, 146, 46, .55); background: linear-gradient(180deg, transparent 55%, rgba(200, 146, 46, .16)); }
+.eg-piece { flex: 0 0 auto; width: 44px; height: 44px; padding: 2px; color: #ffd166; border: 1px solid rgba(255, 180, 90, .25); border-radius: 50%; background: rgba(11, 16, 38, .5); transition: transform .3s var(--ease), border-color .3s, opacity .3s, box-shadow .3s; }
+.eg-piece:nth-child(odd) { margin-bottom: 14px; }
+.eg-piece:nth-child(3n) { margin-bottom: 4px; }
+.eg-piece .eg-icon { width: 100%; height: 100%; }
+.eg-piece:hover:not([aria-disabled="true"]) { transform: translateY(-3px) rotate(-4deg); border-color: var(--eg-gold); box-shadow: 0 0 14px -2px rgba(255, 180, 90, .7); }
+.eg-piece.is-gathered { opacity: .3; border-color: transparent; box-shadow: none; transform: scale(.85); }
+
+/* IV · wind gauge + crossing */
+.eg-wind { position: relative; height: 18px; margin: 2px 0 6px; border: 1px solid rgba(255, 180, 90, .4); background: linear-gradient(90deg, rgba(38, 97, 156, .35), rgba(200, 146, 46, .3) 55%, rgba(178, 58, 42, .6)); }
+.eg-wind__calm { position: absolute; top: 0; bottom: 0; left: 0; width: 26%; background: rgba(120, 190, 160, .22); }
+.eg-wind__mark { position: absolute; top: -4px; bottom: -4px; left: 0; width: 4px; margin-left: -2px; background: #fff1d8; box-shadow: 0 0 8px #ffb45a; }
+.eg-wind__lab { position: absolute; top: 2px; left: 6px; font-size: 8.5px; letter-spacing: .2em; text-transform: uppercase; color: #e8f2ec; }
+.eg-wind__lab--r { left: auto; right: 6px; color: #ffd6c8; }
+.eg-wind.is-warn { border-color: #ffb45a; }
+.eg-wind.is-gust { border-color: #e0573e; box-shadow: 0 0 16px -2px rgba(224, 87, 62, .8); }
+.eg-cross { position: relative; height: 10px; margin: 0 0 10px; border: 1px solid rgba(255, 180, 90, .4); background: rgba(8, 12, 30, .7); }
+.eg-cross i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #c8922e, #ffb45a); }
+.eg-cross b { position: absolute; top: -5px; left: 0; width: 8px; height: 18px; margin-left: -4px; border-radius: 4px 4px 1px 1px; background: #ffe2b0; box-shadow: 0 0 8px rgba(255, 180, 90, .9); }
+.eg-side { flex: 0 0 auto; display: grid; justify-items: center; gap: 3px; width: 60px; padding: 7px 4px; color: #9fc3e8; border: 1px solid rgba(38, 97, 156, .8); border-radius: 3px; background: rgba(20, 33, 61, .55); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; transition: border-color .3s, transform .3s var(--ease); }
+.eg-side .eg-icon { width: 24px; height: 24px; color: #9fc3e8; }
+.eg-side:hover:not([aria-disabled="true"]) { border-color: #6ea7dc; transform: translateY(-2px); }
+
+/* V · the eye of Horus */
+.eg-eye { flex: none; width: 152px; height: 102px; overflow: visible; }
+.eg-slot { fill: rgba(255, 226, 176, .05); stroke: rgba(255, 180, 90, .5); stroke-width: 1.6; stroke-dasharray: 3 3; stroke-linecap: round; cursor: pointer; transition: fill .5s, stroke .5s; }
+.eg-slot--ln { fill: none; stroke-width: 5; stroke-dasharray: 2 6; }
+.eg-slot.is-on { fill: rgba(255, 180, 90, .82); stroke: #ffe2b0; stroke-width: 1.5; stroke-dasharray: none; }
+.eg-slot--ln.is-on { fill: none; stroke: #ffc869; stroke-width: 5; }
+#egEye .eg-slot[data-slot="1"].is-on { fill: #26619c; stroke: #9fc3e8; }
+.eg-slot.is-snap { animation: egSnap .5s var(--ease); }
+@keyframes egSnap { 0% { opacity: .3; } 100% { opacity: 1; } }
+.eg-eye.is-whole { animation: egEyeGlow 2.4s ease-in-out infinite alternate; }
+.eg-eye.is-whole .eg-slot.is-on { fill: #ffc869; }
+.eg-eye.is-whole .eg-slot--ln.is-on { fill: none; }
+@keyframes egEyeGlow { from { filter: drop-shadow(0 0 4px rgba(255, 200, 110, .5)); } to { filter: drop-shadow(0 0 13px rgba(255, 200, 110, .95)); } }
+.eg-parts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 8px 0 0; }
+.eg-part { display: grid; place-items: center; gap: 0; padding: 7px 2px; color: #ffd9a0; border: 1px solid rgba(255, 180, 90, .4); background: rgba(11, 16, 38, .5); transition: transform .3s var(--ease), border-color .3s, opacity .3s; }
+.eg-part b { font-family: var(--serif); font-size: 14px; font-weight: 500; color: #ffe2b0; }
+.eg-part small { font-size: 8px; letter-spacing: .06em; color: #cbbd9e; }
+.eg-part:hover:not([aria-disabled="true"]) { transform: translateY(-2px); border-color: var(--eg-gold); }
+.eg-part.is-fitted { opacity: .35; border-color: transparent; }
+
+/* VI · Thoth's glyphs */
+.eg-glyphbox { position: relative; flex: none; width: 132px; height: 132px; touch-action: none; border: 1px solid rgba(212, 162, 74, .5); background: radial-gradient(circle at 50% 40%, rgba(212, 162, 74, .14), rgba(11, 16, 38, .7) 75%); }
+.eg-glyphbox svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.eg-ghost { fill: none; stroke: rgba(212, 162, 74, .38); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 5; }
+.eg-ink { stroke: #ffc869; stroke-width: 4; stroke-linecap: round; stroke-dasharray: var(--len, 40); stroke-dashoffset: var(--len, 40); animation: egInk .45s ease-out forwards; }
+@keyframes egInk { to { stroke-dashoffset: 0; } }
+.eg-glyphbox.is-inked .eg-ghost { stroke: #ffe2b0; stroke-dasharray: none; }
+.eg-wp {
+  position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; display: grid; place-items: center; border-radius: 50%; padding: 0;
+  font-family: var(--serif); font-size: 13px; color: #cbbd9e; border: 1.5px solid rgba(212, 162, 74, .5); background: rgba(11, 16, 38, .85); transition: background .3s, color .3s, box-shadow .3s, border-color .3s;
+}
+.eg-wp[hidden] { display: none; }
+.eg-wp.is-next { color: #0b1026; background: #ffc869; border-color: #ffe2b0; box-shadow: 0 0 16px 1px rgba(255, 200, 110, .85); animation: egNext 1.3s ease-in-out infinite alternate; }
+.eg-wp.is-hit { color: #0b1026; background: #d4a24a; border-color: #d4a24a; box-shadow: none; animation: none; }
+@keyframes egNext { from { transform: scale(1); } to { transform: scale(1.12); } }
+.eg-shelves { display: grid; gap: 4px; margin: 4px 0 0; }
+.eg-shelf { display: flex; gap: 4px; padding: 3px 5px 0; border-bottom: 2px solid rgba(120, 90, 50, .8); height: 17px; align-items: flex-end; }
+.eg-shelf i { flex: 1 1 0; height: 10px; border-radius: 5px 5px 0 0; background: rgba(140, 110, 70, .35); transition: background .6s, box-shadow .6s, height .5s var(--ease); }
+.eg-shelf.is-lit i { height: 13px; background: #e0a85a; box-shadow: 0 0 8px rgba(255, 180, 90, .8); }
+.eg-shelf.is-lit i:nth-child(2n) { background: #ffc869; }
+
+/* VII · Sekhmet's fury and the beer channels */
+.eg-fury { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.eg-fury__ic .eg-icon { width: 22px; height: 22px; color: #e0573e; }
+.eg-fury__ic--city .eg-icon { color: #d4b98a; }
+.eg-fury__bar { position: relative; flex: 1 1 auto; height: 12px; border: 1px solid rgba(178, 58, 42, .7); background: rgba(8, 12, 30, .7); }
+.eg-fury__bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #8d2a1e, #e0573e 70%, #ffb45a); }
+.eg-fury.is-high .eg-fury__bar { border-color: #ffb45a; }
+.eg-fury.is-alarm .eg-fury__bar { animation: egMiss .5s var(--ease); }
+.eg-chans { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 8px; }
+.eg-chan { display: grid; justify-items: center; gap: 4px; }
+.eg-jar { width: 100%; max-width: 60px; padding: 4px; color: #d4a24a; border: 1px solid rgba(255, 180, 90, .4); border-radius: 3px; background: rgba(11, 16, 38, .5); transition: transform .3s var(--ease), border-color .3s, box-shadow .3s; }
+.eg-jar .eg-icon { width: 100%; height: 40px; }
+.eg-jar .eg-beer { fill: #b2281e; opacity: .85; }
+.eg-jar:hover:not([aria-disabled="true"]) { transform: translateY(-2px); border-color: var(--eg-gold); }
+.eg-jar.is-pour .eg-icon { animation: egPour .7s var(--ease); }
+@keyframes egPour { 0% { transform: none; } 35% { transform: rotate(-28deg) translateY(2px); } 100% { transform: none; } }
+.eg-chan__flow { position: relative; width: 16px; height: 44px; border: 1px solid rgba(200, 146, 46, .6); background: rgba(8, 12, 30, .7); overflow: hidden; }
+.eg-chan__flow i { position: absolute; left: 0; right: 0; top: 0; height: 0; background: linear-gradient(180deg, #e0573e, #a8281e); }
+.eg-chan.is-full .eg-chan__flow { border-color: #ff8a6a; box-shadow: 0 0 10px -2px rgba(224, 87, 62, .8); }
+.eg-chan.is-full .eg-jar { opacity: .55; }
+
+/* VIII · the scales of Ma'at */
+.eg-scales { --stir: 0; --light: 0; flex: none; width: 190px; }
+.eg-scales__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.eg-sc-base, .eg-sc-beam, .eg-sc-str { fill: none; stroke: #d4a24a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.eg-sc-str { stroke-width: 1.3; stroke: rgba(212, 162, 74, .8); }
+.eg-sc-beam { stroke-width: 4; }
+.eg-sc-knob, .eg-sc-pivot { fill: #ffe2b0; stroke: #d4a24a; stroke-width: 1.5; }
+.eg-sc-pan { fill: rgba(212, 162, 74, .3); stroke: #d4a24a; stroke-width: 2; stroke-linejoin: round; }
+.eg-heart { fill: rgba(224, 120, 90, calc(.95 - var(--light) * .2)); stroke: #ffc869; stroke-width: 1.2; }
+.eg-feather { fill: rgba(255, 244, 220, .9); stroke: #ffe2b0; stroke-width: 1.2; stroke-linecap: round; }
+.eg-ammit__b { fill: #0a0d18; stroke: rgba(212, 162, 74, calc(.25 + var(--stir) * .5)); stroke-width: 1.2; }
+.eg-ammit__t { fill: none; stroke: rgba(255, 244, 220, calc(.2 + var(--stir) * .7)); stroke-width: 1.2; stroke-linejoin: round; }
+.eg-ammit__e { fill: #ff8a3c; opacity: calc(.15 + var(--stir) * .85); }
+.eg-scales.is-stirring .eg-ammit__b { fill: #1a0f14; }
+.eg-scales.is-shiver .eg-scales__svg { animation: egMiss .4s var(--ease); }
+.eg-scales.is-stirring .eg-ammit { animation: egStir 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes egStir { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+.eg-decl { margin: 0 0 8px; min-height: 2.6em; font-family: var(--serif); font-size: 16px; line-height: 1.3; color: #fff1d8; }
+.eg-duo { display: grid; gap: 6px; margin: 0 0 6px; }
+.eg-say { padding: 8px 12px; text-align: left; font-family: var(--serif); font-size: 14px; letter-spacing: .04em; border: 1px solid rgba(255, 180, 90, .45); background: rgba(11, 16, 38, .55); color: #ffe2b0; transition: transform .3s var(--ease), border-color .3s, opacity .3s; }
+.eg-say--waver { color: #c8d8f0; border-color: rgba(38, 97, 156, .8); font-size: 13px; }
+.eg-say:hover:not([aria-disabled="true"]) { transform: translateX(3px); border-color: #ffe2b0; }
+.trial--eg-duat.is-done .eg-say { opacity: .45; }
+.trial--eg-duat .eg-count { margin-top: 0; }
+
+/* ---- responsive ---- */
+@media (max-width: 1200px) {
+  html[data-realm="egyptian"] .trial--eg { width: 380px; }
+  html[data-realm="egyptian"] .trial--eg-horus { width: 330px; }
+  html[data-realm="egyptian"] .trial--eg-duat { width: 400px; }
+}
+@media (min-height: 1px) and (max-height: 780px) and (min-width: 768px) {
+  html[data-realm="egyptian"] .trial--eg { padding: 12px 16px; }
+  .eg-riddle__q { min-height: 4.6em; font-size: 13px; }
+  .eg-stone { min-height: 52px; }
+  .eg-glyphbox { width: 112px; height: 112px; }
+  .eg-water { height: 70px; }
+  .eg-scales { width: 160px; }
+  .eg-eye { width: 130px; height: 88px; }
+}
+@media (max-width: 767px) {
+  html[data-realm="egyptian"] .trial--eg { bottom: calc(var(--v2-dock-b) + var(--v2-dock-h) + 14px); width: auto; padding: 10px 12px; }
+  html[data-realm="egyptian"] .trial--eg-right { right: var(--pad); }
+  html[data-realm="egyptian"] .trial--eg-left { left: var(--pad); }
+  html[data-realm="egyptian"] .trial--eg .trial__label { margin-bottom: 6px; font-size: 9px; }
+  html[data-realm="egyptian"] .trial--eg .trial__hint { font-size: 12.5px; margin-bottom: 4px; }
+  html[data-realm="egyptian"] .trial--eg .inscription, html[data-realm="egyptian"] .trial--eg .inscription--sm { font-size: 12px; margin-top: 5px; }
+  .eg-row { gap: 10px; }
+  .eg-count { font-size: 9.5px; margin: 2px 0 3px; }
+  .eg-count b { font-size: 15px; }
+  .eg-pips { gap: 6px; margin-bottom: 2px; }
+  .eg-main { width: 62px; height: 62px; }
+  .eg-main .eg-icon { width: 30px; height: 30px; margin-top: -7px; }
+  .eg-main__lab { font-size: 7.5px; bottom: 8px; }
+  .eg-riddle { padding: 6px 8px; margin-bottom: 6px; gap: 6px; }
+  .eg-riddle__q { font-size: 12px; min-height: 5.8em; }
+  .eg-brazier, .eg-brazier .eg-icon { width: 20px; height: 20px; }
+  .eg-stones { gap: 5px; margin-bottom: 5px; }
+  .eg-stone { min-height: 46px; padding: 4px 3px; }
+  .eg-stone b { font-size: 12px; }
+  .eg-water { height: 60px; }
+  .eg-water__head, .eg-water__head .eg-icon { width: 34px; }
+  .eg-water__head { margin-left: -17px; }
+  .eg-water__head .eg-icon { height: 40px; }
+  .eg-mask { width: 52px; height: 66px; }
+  .eg-bank { height: 52px; gap: 2px; margin: 6px 0 0; padding: 0; }
+  .eg-piece { width: 38px; height: 38px; }
+  .eg-piece:nth-child(odd) { margin-bottom: 10px; }
+  .eg-wind { height: 14px; margin-bottom: 5px; }
+  .eg-wind__lab { font-size: 7.5px; top: 1px; }
+  .eg-cross { margin-bottom: 6px; }
+  .eg-side { width: 52px; padding: 5px 2px; font-size: 7.5px; }
+  .eg-side .eg-icon { width: 20px; height: 20px; }
+  .eg-eye { width: 118px; height: 80px; }
+  .eg-parts { gap: 3px; margin-top: 5px; }
+  .eg-part { padding: 5px 1px; }
+  .eg-part b { font-size: 12.5px; }
+  .eg-part small { font-size: 7px; }
+  .eg-glyphbox { width: 108px; height: 108px; }
+  .eg-wp { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+  .eg-shelf { height: 13px; }
+  .eg-shelf i { height: 7px; }
+  .eg-shelf.is-lit i { height: 10px; }
+  .eg-fury { margin-bottom: 5px; }
+  .eg-chans { gap: 4px; margin-bottom: 5px; }
+  .eg-jar .eg-icon { height: 30px; }
+  .eg-chan__flow { height: 28px; }
+  .eg-scales { width: 128px; }
+  .eg-decl { font-size: 13.5px; min-height: 2.6em; margin-bottom: 5px; }
+  .eg-say { padding: 6px 9px; font-size: 13px; }
+  .eg-duo { gap: 4px; }
+  html[data-realm="egyptian"] .trial--eg-duat .eg-count { margin-bottom: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eg-main.is-hit, .eg-main.is-miss, .eg-piece.is-miss, .eg-jar.is-miss, .eg-wp.is-miss, .eg-stone.is-wrong, .eg-water.is-struck .eg-water__head,
+  .eg-brazier.is-flare .eg-icon, .eg-mask.is-pulse svg, .eg-eye.is-whole, .eg-wp.is-next, .eg-jar.is-pour .eg-icon, .eg-fury.is-alarm .eg-fury__bar,
+  .eg-scales.is-shiver .eg-scales__svg, .eg-scales.is-stirring .eg-ammit, .eg-slot.is-snap, html[data-realm="egyptian"] .trial--eg .inscription.is-new { animation: none; }
+  .eg-ink { animation: none; stroke-dashoffset: 0; }
+  .eg-main, .eg-stone, .eg-piece, .eg-part, .eg-jar, .eg-say, .eg-side, .eg-pips i, .eg-slot, .eg-shelf i, .eg-brazier, .eg-brazier .eg-flame, .eg-wp { transition: none; }
+}

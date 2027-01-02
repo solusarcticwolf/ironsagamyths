@@ -30,8 +30,7 @@
   };
 
   /* ------------------------------------------------------------------ sealed realms */
-  R.norse = { id: 'norse', name: 'Norse', open: false, opening: 'roots', rgb: [110, 240, 180], label: 'The Norse Realm' };
-  R.egyptian = { id: 'egyptian', name: 'Egyptian', open: false, opening: 'sand', rgb: [255, 180, 90], label: 'The Egyptian Realm' };
+  // (the Egyptian realm is defined at the end of this file)
 
   /* ================================================================== GREEK (verbatim from the original engine) */
   R.greek = {
@@ -116,12 +115,14 @@
         ['medusa', 'poseidon', 0.37, 0.56], ['athena', 'zeus', 0.40, 0.59], ['hecate', 'cerberus', 0.45, 0.64]],
       cross: { 'zeus|poseidon': [0.66, 0.83], 'athena|medusa': [0.72, 0.90] }
     },
+    // portrait phones: keep the episode preview below the face (band = where the subject sits between title block and cards)
+    focus: { medusa: { band: [0.12, 0.6] } },
     v2: {
       // altitude (m) at each scene's dot: Olympus is positive, then the long way down
       alt: { zeus: 2917, athena: 156, poseidon: 0, medusa: -40, hecate: -519, styx: -1200, cerberus: -3400, hades: -6000 },
       altKeys: ['zeus', 'athena', 'poseidon', 'medusa', 'hecate', 'styx', 'cerberus', 'hades'],
       statusUp: 'On the heights of Olympus', statusDown: 'Descending into the underworld',
-      loreBelow: ['zeus', 'medusa'], loreTopRight: ['styx', 'cerberus', 'hades'], loreHandoff: 'hades',
+      loreBelow: ['zeus', 'medusa', 'athena'], loreTopRight: ['poseidon', 'styx', 'cerberus', 'hades'], loreHandoff: 'hades',
       lore: {
         zeus: { entry: 'zeus', name: 'Zeus', tag: 'King of Olympus', beat: [0.36, 0.66], facts: [
           'Hidden as a baby in a Cretan cave from Cronus.', 'The Cyclopes forged his thunderbolt.'] },
@@ -342,7 +343,7 @@
   });
 
   R.japanese = {
-    id: 'japanese', name: 'Japanese', open: true, opening: 'ink', rgb: [255, 90, 70], label: 'The Japanese Realm', accent: ACCENT,
+    id: 'japanese', name: 'Japanese', open: true, opening: 'ink', rgb: [255, 90, 70], label: 'The Japanese Realm', accent: ACCENT, cls: 'jp',
     pageTitle: 'Iron Saga Myths — The Japanese Realm',
     tokens: { gold: GOLD, goldHi: GOLD_HI, vermilion: VERMIL, accent: ACCENT },
     roles: { first: 'jp-torii', last: 'jp-yomi', finStart: 'jp-kitsune', stickReset: 'jp-izanagi', fogA: 'jp-torii', fogB: 'jp-yomi', hub: 'jp-yomi' },
@@ -354,7 +355,9 @@
     // jp-torii: the white yurei vanishes into the white mist, so saliency only ever finds the gate. Her box, hand-read over the sequence.
     focus: {
       'jp-torii': { keys: [[0, 0.76, 0.24, 0.99, 0.92], [0.167, 0.77, 0.22, 0.99, 0.92], [0.335, 0.76, 0.27, 1, 0.96], [0.5, 0.70, 0.27, 1, 0.98],
-                           [0.67, 0.58, 0.25, 0.95, 1], [0.84, 0.53, 0.30, 0.93, 1], [1, 0.50, 0.30, 0.87, 1]] }
+                           [0.67, 0.58, 0.25, 0.95, 1], [0.84, 0.53, 0.30, 0.93, 1], [1, 0.50, 0.30, 0.87, 1]], band: [0.12, 0.6] },
+      'jp-izanagi': { band: [0.12, 0.6] }, 'jp-amaterasu': { band: [0.12, 0.6] }, 'jp-susanoo': { band: [0.12, 0.6] },
+      'jp-kitsune': { band: [0.12, 0.6] }
     },
     finaleBg: 'assets/desktop/scene-jp-torii.webp',
     chapters: jpChapters,
@@ -404,10 +407,10 @@
     },
     finale: {
       kicker: 'The Red Thread of Kami', title: 'Musubi: <br>The Red Thread <br>of <em>Kami</em>',
-      caption: 'Sun and moon, storm and shore, the fox and the dead: eight figures tied by one red thread. Touch a figure to open their Grimoire page.',
+      caption: 'Sun and moon, storm and shore, the fox and the dead: eight figures tied by one red thread. Choose a figure to trace their ties, then open their Grimoire page.',
       legend: ['Kinship &amp; blessing', 'Rivalry &amp; sundering'],
       ariaWeb: 'The finale — the threads of Takamagahara',
-      ariaNodes: 'Figures of the Japanese journey — choose one to open their Grimoire entry',
+      ariaNodes: 'Figures of the Japanese journey — choose one to trace their ties, then open their Grimoire entry',
       nodeAction: 'open their Grimoire entry'
     },
     web: {
@@ -436,7 +439,7 @@
       altKeys: ['jp-torii', 'jp-izanagi', 'jp-amaterasu', 'jp-susanoo', 'jp-raijin', 'jp-tsukuyomi', 'jp-kitsune', 'jp-yomi'],
       status: [[1, 'High Plain of Heaven'], [0, 'Between the worlds'], [-1e9, 'Descending into Yomi']],
       readout: { gate: 'The Hall of Realms', web: 'The Red Thread' },
-      loreBelow: ['jp-torii', 'jp-amaterasu', 'jp-raijin', 'jp-kitsune'], loreTopRight: [], loreHandoff: 'jp-yomi',
+      loreBelow: ['jp-torii', 'jp-amaterasu', 'jp-raijin', 'jp-kitsune'], loreTopRight: ['jp-yomi'], loreHandoff: 'jp-yomi',
       lore: JP_LORE
     }
   };
@@ -444,5 +447,603 @@
   R.japanese.readouts = {
     'jp-torii': 'Takamagahara · Threshold', 'jp-izanagi': 'Ama-no-Ukihashi', 'jp-amaterasu': 'Ama-no-Iwato', 'jp-susanoo': 'Izumo · Hi River',
     'jp-raijin': 'Cloud Peak', 'jp-tsukuyomi': 'Night Sea', 'jp-kitsune': 'Inari Path', 'jp-yomi': 'Yomi-no-Kuni'
+  };
+  /* ================================================================== NORSE — down Yggdrasil, from Asgard's crown to Helheim, ending at Ragnarök */
+  var AURORA = '#6EF0B4', STEEL = '#9FB4C4', ICE = '#B9D7E8', ASH = '#8A8680', AMBER = '#E08A3C', EMBER = '#F0B060', HELBLUE = '#6E8EA8', VIOLET = '#8C7BE0';
+
+  // ---- bespoke Norse SVG icons (stroke / fill use currentColor) ----
+  var NICON = {
+    raven: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M6 26c6-1 10 0 14-4 4-5 10-7 17-6l7-6-1 8c6 3 10 9 10 16 0 4-2 8-6 10l-8-5-7 9-3-9c-6 1-14-2-23-13z"/><path class="s2" d="M20 22l8 8M31 32l12 6M37 17l8-3"/><circle class="fill-dark" cx="44" cy="20" r="1.6"/><path class="s2" d="M30 47l-2 9M35 46l4 9"/></svg>',
+    rune: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M24 6v52M24 20l22-12M24 34l22-12"/><path class="s2" d="M12 58h40"/><circle class="f" cx="46" cy="44" r="2.6"/><circle class="f" cx="38" cy="50" r="1.8"/></svg>',
+    hammer: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M14 8h28l6 8-6 9H14z"/><path class="s2" d="M20 14h20M20 19h22"/><path class="s" d="M28 25v33"/><path class="s2" d="M24 58h8M28 37l-4 4M28 44l4 4"/><path class="s2" d="M52 6l-5 9 6 0-7 12"/></svg>',
+    bowl: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M6 30h52c0 14-10 24-26 24S6 44 6 30z" opacity=".85"/><path class="s" d="M6 30h52"/><path class="s2" d="M24 58h16M32 54v4"/><path class="f" d="M32 4c5 7 7 11 7 15a7 7 0 0 1-14 0c0-4 2-8 7-15z" opacity=".9"/></svg>',
+    fold: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M10 54V28M10 28c8-2 14 0 22 0s14-2 22 0v16c-8-2-14 0-22 0s-14-2-22 0"/><path class="f" d="M10 28c8-2 14 0 22 0s14-2 22 0v16c-8-2-14 0-22 0s-14-2-22 0z" opacity=".4"/><circle class="f" cx="32" cy="36" r="4.6"/><path class="s2" d="M32 6l4 7h-8zM32 6v14"/></svg>',
+    hall: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M4 30L32 8l28 22z" opacity=".75"/><path class="s" d="M4 30L32 8l28 22M10 30v26M54 30v26M10 56h44"/><path class="s2" d="M22 56V38h20v18M27 38l5-6 5 6M16 22l-4-5M48 22l4-5"/></svg>',
+    chain: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M14 38l-4 4a8 8 0 0 0 11 11l8-8M50 26l4-4a8 8 0 0 0-11-11l-8 8"/><path class="s2" d="M24 40l16-16"/><circle class="f" cx="32" cy="32" r="3.4"/></svg>',
+    half: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><circle class="s" cx="32" cy="32" r="22"/><path class="f" d="M32 10a22 22 0 0 0 0 44z" opacity=".85"/><path class="s2" d="M32 10v44M46 24l-4 3M46 36l-4-3M44 30h-4"/></svg>',
+    mist: '<svg class="no-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s2" d="M6 20c8-5 14 5 22 0s14 5 22 0 8 2 8 2M6 32c8-5 14 5 22 0s14 5 22 0 8 2 8 2M6 44c8-5 14 5 22 0s14 5 22 0 8 2 8 2"/><circle class="f" cx="32" cy="32" r="3"/></svg>'
+  };
+  function nRing(id, cur, icon, sr, extra, lab) {
+    return '<button class="no-main" id="' + id + '" type="button" data-cursor="' + cur + '"' + (extra || '') + '>' +
+      '<svg class="no-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="no-ring__fill" cx="50" cy="50" r="44"/></svg>' +
+      icon + (lab ? '<span class="no-main__lab" aria-hidden="true">' + lab + '</span>' : '') + '<span class="sr-only">' + sr + '</span></button>';
+  }
+  function nPips(n, cls) { var s = '<div class="no-pips' + (cls ? ' ' + cls : '') + '" aria-hidden="true">'; for (var i = 0; i < n; i++) s += '<i></i>'; return s + '</div>'; }
+
+  var NO_SCENES = [
+    /* ---------------------------------------------------------------- 1 · ravens */
+    {
+      key: 'norse-ravens', side: 'left', no: 'I', ep: 'norse-ravens',
+      kicker: 'Asgard’s Crown', title: 'Follow the<br><em>Ravens</em>',
+      caption: 'Huginn, Thought, and Muninn, Memory, fly over the whole world each day and whisper what they saw into Odin’s ear.',
+      previewLabel: 'Scene preview', previewTitle: 'Huginn & Muninn',
+      trialClass: 'no-ravens', trialId: 'trialNoRavens', trialLabel: 'Follow the Ravens', trackName: 'Ravens',
+      trial: '<div class="no-row">' +
+        '<div class="no-pair" role="group" aria-label="Huginn and Muninn">' +
+        nRing('noHuginBtn', 'Catch', NICON.raven, 'Huginn, Thought. Catch his whispered thought while it glows', ' aria-describedby="noRavenHint"', 'Huginn') +
+        nRing('noMuninBtn', 'Catch', NICON.raven, 'Muninn, Memory. Catch her whispered memory while it glows', ' aria-describedby="noRavenHint"', 'Muninn') + '</div>' +
+        '<div class="no-copy"><p class="trial__hint" id="noRavenHint">Wait for a raven to glow, then catch its whisper</p>' +
+        '<p class="no-count" aria-live="polite"><b id="noThoughts">0</b> / 6 whispers</p>' + nPips(6, 'no-pips--6') + '' +
+        '<p class="inscription inscription--sm" id="noRavenIns">Two dark shapes circle the great ash. Neither has spoken yet.</p></div></div>'
+    },
+    /* ---------------------------------------------------------------- 2 · odin */
+    {
+      key: 'norse-odin', side: 'left', no: 'II', ep: 'norse-odin',
+      kicker: 'The Windswept Tree', title: 'Win the<br><em>Runes</em>',
+      caption: 'Wounded by a spear and given to himself, Odin hung on the windy tree for nine nights, and at the end he snatched up the runes.',
+      previewLabel: 'Scene preview', previewTitle: 'Odin on the Tree',
+      trialClass: 'no-odin', trialId: 'trialNoOdin', trialLabel: 'Win the Runes', trackName: 'Runes',
+      trial: '<div class="no-row">' +
+        nRing('noOdinBtn', 'Hold', NICON.rune, 'Press and hold to hang through nine nights until the runes rise', ' aria-describedby="noOdinHint"') +
+        '<div class="no-copy"><p class="trial__hint" id="noOdinHint">Press and hold to hang through the nights</p>' +
+        '<p class="no-count" aria-live="polite">Night <b id="noNight">0</b> of 9</p>' +
+        '<div class="no-runes" id="noRunes" aria-hidden="true"><span>ᚠ</span><span>ᚢ</span><span>ᚦ</span><span>ᚨ</span><span>ᚱ</span><span>ᚲ</span><span>ᚷ</span><span>ᚹ</span><span>ᚺ</span></div>' +
+        '<p class="inscription inscription--sm" id="noOdinIns">The wind is in the branches. The stones below are silent.</p></div></div>'
+    },
+    /* ---------------------------------------------------------------- 3 · thor */
+    {
+      key: 'norse-thor', side: 'left', trialSide: 'left', no: 'III', ep: 'norse-thor',
+      kicker: 'The Midgard Sea', title: 'Strike the<br><em>Serpent</em>',
+      caption: 'Thor rows out with the giant Hymir and hooks Jörmungandr, the world serpent. The hammer waits for the lightning to peak.',
+      previewLabel: 'Scene preview', previewTitle: 'Thor & Jörmungandr',
+      trialClass: 'no-thor', trialId: 'trialNoThor', trialLabel: 'Strike the Serpent', trackName: 'Serpent',
+      trial: '<div class="no-thor-ctl">' +
+        '<div class="no-meter" id="noMeter" aria-hidden="true"><i class="no-meter__zone"></i><i class="no-meter__mark" id="noMeterMark"></i></div>' +
+        '<div class="no-row no-row--tight">' +
+        nRing('noStrikeBtn', 'Strike', NICON.hammer, 'Strike with Mjölnir when the lightning peaks in the gold zone', ' aria-describedby="noThorHint"') +
+        '<div class="no-copy"><p class="trial__hint" id="noThorHint">Strike when the lightning reaches the gold</p>' +
+        '<p class="no-count" aria-live="polite"><b id="noBlows">0</b> / 3 blows</p>' + nPips(3, 'no-pips--3') + '</div></div></div>' +
+        '<p class="inscription inscription--sm" id="noThorIns">The serpent’s head hangs over the boat. Lightning builds in the cloud.</p>'
+    },
+    /* ---------------------------------------------------------------- 4 · loki */
+    {
+      key: 'norse-loki', side: 'left', trialSide: 'left', no: 'IV', ep: 'norse-loki',
+      kicker: 'The Serpent’s Cave', title: 'Endure the<br><em>Venom</em>',
+      caption: 'Bound with his son’s entrails, Loki lies beneath a serpent. His wife Sigyn holds a bowl to catch each drop, and the earth shakes when she cannot.',
+      previewLabel: 'Scene preview', previewTitle: 'Loki & Sigyn',
+      trialClass: 'no-loki', trialId: 'trialNoLoki', trialLabel: 'Endure the Venom', trackName: 'Venom',
+      trial: '<div class="no-lane" id="noLane" aria-hidden="false">' +
+        '<span class="no-lane__fang" aria-hidden="true"></span><i class="no-drop" id="noDrop" aria-hidden="true"></i>' +
+        '<div class="no-bowl" id="noBowl" role="slider" tabindex="0" aria-label="Sigyn’s bowl — move left and right to catch the venom" aria-valuemin="1" aria-valuemax="5" aria-valuenow="3" aria-valuetext="Centre" data-cursor="Drag">' + NICON.bowl + '</div></div>' +
+        '<div class="no-copy no-copy--full"><p class="trial__hint" id="noLokiHint">Slide the bowl under each falling drop (arrow keys or drag)</p>' +
+        '<p class="no-count" aria-live="polite"><b id="noCaught">0</b> / 6 caught · <span id="noSpilt">0</span> spilt</p>' + nPips(6, 'no-pips--6 no-pips--venom') +
+        '<p class="inscription inscription--sm" id="noLokiIns">A drop gathers on the serpent’s fang.</p></div>'
+    },
+    /* ---------------------------------------------------------------- 5 · freyja */
+    {
+      key: 'norse-freyja', side: 'left', no: 'V', ep: 'norse-freyja',
+      kicker: 'Fólkvangr', title: 'Choose the<br><em>Slain</em>',
+      caption: 'Half of those who fall in battle ride to Freyja’s field, Fólkvangr. Odin takes the other half to Valhalla. Valkyries bring them in.',
+      previewLabel: 'Scene preview', previewTitle: 'Freyja & the Valkyries',
+      trialClass: 'no-freyja', trialId: 'trialNoFreyja', trialLabel: 'Choose the Slain', trackName: 'Slain',
+      trial: '<div class="no-slain" aria-live="polite"><p class="no-slain__k">The fallen</p><p class="no-slain__n" id="noSlainName"></p><p class="no-slain__d" id="noSlainDesc"></p></div>' +
+        '<div class="no-duo" role="group" aria-label="Send the fallen to a hall">' +
+        '<button class="no-pad" id="noFolk" type="button" data-cursor="Choose" aria-describedby="noFreyjaHint">' + NICON.fold + '<span>Fólkvangr</span><small id="noFolkN">0 / 3 · Freyja</small></button>' +
+        '<button class="no-pad" id="noVal" type="button" data-cursor="Choose" aria-describedby="noFreyjaHint">' + NICON.hall + '<span>Valhalla</span><small id="noValN">0 / 3 · Odin</small></button></div>' +
+        '<p class="trial__hint no-hint" id="noFreyjaHint">Each hall takes half: three to each</p>' +
+        '<p class="inscription inscription--sm" id="noFreyjaIns">Six warriors lie in the snow. The valkyries wait for your word.</p>'
+    },
+    /* ---------------------------------------------------------------- 6 · fenrir */
+    {
+      key: 'norse-fenrir', side: 'left', no: 'VI', ep: 'norse-fenrir',
+      kicker: 'The Isle of Lyngvi', title: 'Hold the<br><em>Wolf</em>',
+      caption: 'The gods bind Fenrir with Gleipnir, a ribbon as thin as silk made of six impossible things. Týr puts his hand in the wolf’s jaws as the pledge.',
+      previewLabel: 'Scene preview', previewTitle: 'Fenrir & Gleipnir',
+      trialClass: 'no-fenrir', trialId: 'trialNoFenrir', trialLabel: 'Hold the Wolf', trackName: 'Wolf',
+      trial: '<div class="no-row">' +
+        nRing('noFenBtn', 'Pull', NICON.chain, 'Press and hold to pull Gleipnir taut. Release to ease it. Keep the tension in the bright band', ' aria-describedby="noFenHint"') +
+        '<div class="no-copy"><p class="trial__hint" id="noFenHint">Hold to pull, release to ease: stay in the bright band</p>' +
+        '<div class="no-tension" id="noTension" aria-hidden="true"><i class="no-tension__band"></i><i class="no-tension__mark" id="noTensionMark"></i></div>' +
+        '<p class="no-count" aria-live="polite"><b id="noBound">0</b>% bound</p>' +
+        '<p class="inscription inscription--sm" id="noFenIns">The ribbon looks thin. The wolf is watching your hands.</p></div></div>'
+    },
+    /* ---------------------------------------------------------------- 7 · hel */
+    {
+      key: 'norse-hel', side: 'left', trialSide: 'left', no: 'VII', ep: 'norse-hel',
+      kicker: 'Helheim', title: 'Face<br><em>Hel</em>',
+      caption: 'Daughter of Loki, ruler of the dead, half living flesh and half blue-black. Baldr went to her hall, and she will answer whichever half you address.',
+      previewLabel: 'Scene preview', previewTitle: 'Hel on her Throne',
+      trialClass: 'no-hel', trialId: 'trialNoHel', trialLabel: 'Face Hel', trackName: 'Hel',
+      trial: '<p class="trial__hint no-hint" id="noHelHint">The mist parts. Choose how you stand before her</p>' +
+        '<div class="no-choices" role="group" aria-label="How do you face Hel?" aria-describedby="noHelHint">' +
+        '<button class="no-choice" id="noHelLive" type="button" data-cursor="Speak" data-hel="living">' + NICON.half + '<span><b>The living half</b><small>Warm, and listening</small></span></button>' +
+        '<button class="no-choice" id="noHelDead" type="button" data-cursor="Speak" data-hel="dead">' + NICON.half + '<span><b>The dead half</b><small>Cold, and answering</small></span></button>' +
+        '<button class="no-choice" id="noHelMist" type="button" data-cursor="Walk" data-hel="mist">' + NICON.mist + '<span><b>Walk the mist</b><small>Face all of her</small></span></button></div>' +
+        '<p class="inscription inscription--sm" id="noHelIns">Éljúðnir is silent. Mist moves between the pillars.</p>'
+    }
+  ];
+
+  var NO_LORE = {
+    'norse-ravens': { entry: 'norse-ravens', name: 'Huginn & Muninn', tag: 'Odin’s Ravens', beat: [0.36, 0.66], facts: [
+      'Huginn means “thought”, Muninn “memory”. They fly over the world each day.', 'In Grímnismál Odin fears for Huginn, but fears more that Muninn will not return.'] },
+    'norse-odin': { entry: 'norse-odin', name: 'Odin', tag: 'The All-Father', beat: [0.36, 0.66], facts: [
+      'Hávamál: he hung nine nights on the windy tree, wounded by a spear, given to himself.', 'He gave an eye at Mímir’s well for a drink of wisdom.'] },
+    'norse-thor': { entry: 'norse-thor', name: 'Thor', tag: 'Thunder & Strength', beat: [0.36, 0.66], facts: [
+      'In Hymiskviða he hooked Jörmungandr on an ox-head bait; the giant Hymir cut the line.', 'At Ragnarök he kills the serpent, then falls after nine steps, poisoned by its venom.'] },
+    'norse-loki': { entry: 'norse-loki', name: 'Loki', tag: 'Shape-shifter', beat: [0.36, 0.66], facts: [
+      'After Baldr’s death the gods bound him with the entrails of his son.', 'His wife Sigyn holds the bowl; his writhing is said to cause earthquakes.'] },
+    'norse-freyja': { entry: 'norse-freyja', name: 'Freyja', tag: 'Lady of Fólkvangr', beat: [0.36, 0.66], facts: [
+      'Grímnismál: she chooses half the slain each day for her field Fólkvangr; Odin has the other half.', 'She owns Brísingamen, a cloak of falcon feathers and a chariot drawn by cats.'] },
+    'norse-fenrir': { entry: 'norse-fenrir', name: 'Fenrir', tag: 'The Great Wolf', beat: [0.36, 0.66], facts: [
+      'Gleipnir was made from the sound of a cat’s step, a woman’s beard, a mountain’s roots and more.', 'Týr lost his right hand as the pledge in the wolf’s mouth.'] },
+    'norse-hel': { entry: 'norse-hel', name: 'Hel', tag: 'Ruler of Helheim', beat: [0.34, 0.62], facts: [
+      'Odin cast her into Niflheim and gave her rule over those who die of sickness or age.', 'She is half blue-black and half flesh-coloured; Baldr waits in her hall.'] }
+  };
+
+  var NO_NODES = [
+    { id: 'norse-ravens', ch: 'norse-ravens', entry: 'norse-ravens', mx: 0.27, my: 0.02, name: 'Huginn & Muninn', sub: 'Thought and memory', x: 0.37, y: 0.1, d: 0.9, still: 'norse-ravens', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.03 },
+    { id: 'norse-odin', ch: 'norse-odin', entry: 'norse-odin', mx: 0.73, my: 0.02, name: 'Odin', sub: 'The All-Father', x: 0.63, y: 0.1, d: 0.9, still: 'norse-odin', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.0 },
+    { id: 'norse-thor', ch: 'norse-thor', entry: 'norse-thor', mx: 0.1, my: 0.25, name: 'Thor', sub: 'God of thunder', x: 0.17, y: 0.3, d: 0.6, still: 'norse-thor', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.12 },
+    { id: 'norse-freyja', ch: 'norse-freyja', entry: 'norse-freyja', mx: 0.9, my: 0.25, name: 'Freyja', sub: 'Lady of Fólkvangr', x: 0.83, y: 0.3, d: 0.6, still: 'norse-freyja', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.14 },
+    { id: 'norse-ragnarok', ch: 'web', entry: 'norse-ragnarok', mx: 0.5, my: 0.45, name: 'Ragnarök', sub: 'Yggdrasil and the doom', x: 0.5, y: 0.47, d: 0.8, still: 'norse-ragnarok', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0 },
+    { id: 'norse-loki', ch: 'norse-loki', entry: 'norse-loki', mx: 0.2, my: 0.66, name: 'Loki', sub: 'Bound trickster', x: 0.27, y: 0.68, d: 0.7, still: 'norse-loki', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.07 },
+    { id: 'norse-fenrir', ch: 'norse-fenrir', entry: 'norse-fenrir', mx: 0.8, my: 0.66, name: 'Fenrir', sub: 'The great wolf', x: 0.73, y: 0.68, d: 0.7, still: 'norse-fenrir', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.1 },
+    { id: 'norse-hel', ch: 'norse-hel', entry: 'norse-hel', mx: 0.5, my: 0.92, name: 'Hel', sub: 'Queen of Helheim', x: 0.5, y: 0.93, d: 0.6, still: 'norse-hel', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.2 }
+  ];
+
+  var noChapters = [{ key: 'gate', name: 'The Realm Gate', seq: 'realm-gate', still: 'realm-gate', focal: 0.5, alt: null }];
+  [
+    // key, name, focal, altitude(m), wipe(scene key whose wipe flavour is reused), flare, cam[scale, drift]
+    ['norse-ravens', 'Asgard’s Crown', 0.5, 2400, 'zeus', ['110,240,180', '235,255,245'], [1.04, 0.03]],
+    ['norse-odin', 'The Windswept Tree', 0.56, 1100, 'athena', null, [1.04, 0.03]],
+    ['norse-thor', 'The Midgard Sea', 0.5, 0, 'poseidon', ['185,215,232', '240,248,255'], [1.03, 0.03]],
+    ['norse-loki', 'The Serpent’s Cave', 0.5, -640, 'styx', null, [1.03, 0.03]],
+    ['norse-freyja', 'Fólkvangr', 0.42, -1200, 'medusa', null, [1.03, 0.03]],
+    ['norse-fenrir', 'The Isle of Lyngvi', 0.5, -2200, 'cerberus', null, [1.03, 0.03]],
+    ['norse-hel', 'Helheim', 0.62, -3600, 'cerberus', null, [1.0, 0.03]]
+  ].forEach(function (c) {
+    noChapters.push({ key: c[0], name: c[1], seq: c[0], still: c[0], focal: c[2], alt: c[3], wipe: c[4], flare: c[5], cam: c[6] });
+  });
+  noChapters.push({ key: 'web', name: 'Yggdrasil', seq: null, still: null, focal: 0.5, alt: null });
+
+  var noEpisodes = {}, noEpOrder = [];
+  NO_SCENES.forEach(function (s) {
+    noEpisodes[s.ep] = {
+      who: s.previewTitle, title: s.previewTitle, myth: 'Norse · ' + s.kicker, previewLabel: s.previewLabel,
+      video: 'assets/video/' + s.key + '-desktop.mp4', poster: 'assets/desktop/scene-' + s.key + '.webp', preview: true
+    };
+    noEpOrder.push(s.ep);
+  });
+
+  R.norse = {
+    id: 'norse', name: 'Norse', open: true, opening: 'roots', rgb: [110, 240, 180], label: 'The Norse Realm', accent: AURORA, cls: 'no',
+    pageTitle: 'Iron Saga Myths — The Norse Realm',
+    tokens: { aurora: AURORA, steel: STEEL, ice: ICE, ash: ASH, amber: AMBER, ember: EMBER, violet: VIOLET, hel: HELBLUE },
+    roles: { first: 'norse-ravens', last: 'norse-hel', finStart: 'norse-fenrir', stickReset: 'norse-thor', fogA: 'norse-ravens', fogB: 'norse-hel', hub: 'norse-hel' },
+    fogAmount: 0.3,
+    bootStill: 'norse-ravens',
+    short: { 'norse-ravens': 'Ravens', 'norse-odin': 'Runes', 'norse-thor': 'Thor', 'norse-loki': 'Loki', 'norse-freyja': 'Freyja', 'norse-fenrir': 'Fenrir', 'norse-hel': 'Hel' },
+    text: {
+      h1: 'Iron Saga Myths — choose a realm, then follow the ravens from Asgard down Yggdrasil to Helheim',
+      noscript: 'The Norse realm needs JavaScript to play. Watch the saga on ',
+      description: 'Iron Saga Myths — short, dark mythology films. Walk the Norse realm from Asgard’s crown down Yggdrasil to Helheim and witness Ragnarök.',
+      threadAria: 'Finale — Yggdrasil and the nine realms'
+    },
+    // manual framing overrides for portrait phones (everything else comes from tools/focal-points.py)
+    focus: {
+      'norse-ravens': { band: [0.12, 0.6] }, 'norse-odin': { band: [0.12, 0.6] }, 'norse-thor': { band: [0.12, 0.6] }, 'norse-loki': { band: [0.12, 0.6] },
+      'norse-freyja': { band: [0.12, 0.6] }, 'norse-fenrir': { band: [0.12, 0.6] }, 'norse-hel': { band: [0.12, 0.6] }
+    },
+    finaleBg: 'assets/desktop/scene-norse-ragnarok.webp',
+    chapters: noChapters,
+    spans: [0.05, 0.115, 0.115, 0.115, 0.115, 0.115, 0.115, 0.12, 0.05],
+    scenes: NO_SCENES,
+    episodes: noEpisodes, epOrder: noEpOrder,
+    baseGrade: {
+      gate: { c: '#6c7a8c', a: .22 },
+      'norse-ravens': { c: '#7fb8b0', a: .2 },    // aurora frost
+      'norse-odin': { c: '#8fa6b8', a: .24 },     // cold steel
+      'norse-thor': { c: '#8fb4cc', a: .24 },     // storm ice
+      'norse-loki': { c: '#b8843c', a: .26 },     // torch amber in a dark cave
+      'norse-freyja': { c: '#c79a54', a: .24 },   // firelight over snow
+      'norse-fenrir': { c: '#8a96a0', a: .26 },   // ash grey
+      'norse-hel': { c: '#4e6a84', a: .34 },      // cold blue-grey
+      web: { c: '#c8783c', a: .28 }
+    },
+    audio: {
+      roots: { gate: 49, 'norse-ravens': 55, 'norse-odin': 43.65, 'norse-thor': 41.2, 'norse-loki': 38.9, 'norse-freyja': 51.9, 'norse-fenrir': 36.7, 'norse-hel': 32.7, web: 41.2 },
+      rates: { gate: 0.2, 'norse-ravens': 0.08, 'norse-odin': 0.12, 'norse-thor': 0.5, 'norse-loki': 0.3, 'norse-freyja': 0.35, 'norse-fenrir': 0.2, 'norse-hel': 0.9, web: 0.4 }
+    },
+    mix: {
+      'norse-ravens': { ember: 0, ash: 0, snow: 0.14, mote: 0.26, mist: 0.12, ec: 'aurora', mc: 'frost', gc: 'aurora' },
+      'norse-odin': { ember: 0, ash: 0.04, snow: 0.18, mote: 0.16, mist: 0.16, ec: 'frost', mc: 'pale', gc: 'frost' },
+      'norse-thor': { ember: 0, ash: 0, snow: 0.3, mote: 0.14, mist: 0.12, ec: 'storm', mc: 'pale', gc: 'storm' },
+      'norse-loki': { ember: 0.22, ash: 0.1, snow: 0, mote: 0.14, mist: 0.12, ec: 'amber', mc: 'pale', gc: 'amber' },
+      'norse-freyja': { ember: 0.22, ash: 0.04, snow: 0.2, mote: 0.1, mist: 0.1, ec: 'amber', mc: 'pale', gc: 'amber' },
+      'norse-fenrir': { ember: 0.04, ash: 0.1, snow: 0.3, mote: 0.08, mist: 0.16, ec: 'ember', mc: 'pale', gc: 'frost' },
+      'norse-hel': { ember: 0, ash: 0.3, snow: 0, mote: 0.14, mist: 0.24, ec: 'frost', mc: 'spirit', gc: 'spirit' }
+    },
+    reel: {
+      // clearly-marked placeholders: nothing here is a published episode
+      cards: [
+        { title: 'Odin & the Runes', thumb: 'assets/thumbs/scene-norse-odin.webp', href: TIKTOK, where: 'TikTok' },
+        { title: 'Thor vs Jörmungandr', thumb: 'assets/thumbs/scene-norse-thor.webp', href: YOUTUBE, where: 'YouTube' },
+        { title: 'Fenrir Bound', thumb: 'assets/thumbs/scene-norse-fenrir.webp', href: TIKTOK, where: 'TikTok' },
+        { title: 'Hel & the Dead', thumb: 'assets/thumbs/scene-norse-hel.webp', href: YOUTUBE, where: 'YouTube' }
+      ],
+      more: [
+        { title: 'Follow on TikTok', sub: '@ironsagamyths', href: TIKTOK, thumb: 'assets/thumbs/scene-norse-ravens.webp', arrow: '↗' },
+        { title: 'Subscribe on YouTube', sub: '@IronSagaMyths', href: YOUTUBE, thumb: 'assets/thumbs/scene-norse-ragnarok.webp', arrow: '↗' }
+      ],
+      heading: 'Episode Reel', sub: 'upcoming, none released yet'
+    },
+    finale: {
+      kicker: 'The Nine Realms', title: 'Yggdrasil: <br>The World Tree <br>and <em>Ragnarök</em>',
+      caption: 'Ravens and gods, wolf and dead: eight figures bound to one ash tree. Choose a figure to trace their ties, then open their Grimoire page.',
+      legend: ['Kin &amp; oath', 'Doom &amp; enmity'],
+      ariaWeb: 'The finale — Yggdrasil and the doom of the gods',
+      ariaNodes: 'Figures of the Norse journey — choose one to trace their ties, then open their Grimoire entry',
+      nodeAction: 'open their Grimoire entry'
+    },
+    web: {
+      hub: 'norse-ragnarok', openL: 'norse-loki', openLDest: 'norse-loki', trunkR: ['norse-fenrir', 'norse-odin'], nodeOpens: 'grimoire',
+      gold: [110, 230, 176], goldHi: [210, 255, 236], crim: [224, 138, 60], crimHi: [255, 205, 150],
+      sprGold: [110, 230, 176], sprCrim: [240, 150, 60],
+      nodes: NO_NODES,
+      links: [
+        { a: 'norse-ragnarok', b: 'norse-odin', label: 'Falls to the Wolf', kind: 'crimson', bow: 0.08, start: 0.1 },
+        { a: 'norse-ragnarok', b: 'norse-loki', label: 'Steers Naglfar', kind: 'crimson', bow: -0.1, start: 0.14 },
+        { a: 'norse-ragnarok', b: 'norse-fenrir', label: 'Breaks his Bonds', kind: 'crimson', bow: 0.1, start: 0.18 },
+        { a: 'norse-ragnarok', b: 'norse-hel', label: 'Root of Helheim', kind: 'gold', bow: -0.1, start: 0.22 },
+        { a: 'norse-odin', b: 'norse-ravens', label: 'Eyes & Ears', kind: 'gold', bow: -0.08, start: 0.28 },
+        { a: 'norse-odin', b: 'norse-thor', label: 'Father · Son', kind: 'gold', bow: -0.12, clear: [-0.2, -0.25, -0.3, 0.45, 0.5, 0.55, 0.6, 0.7], start: 0.32 },
+        { a: 'norse-odin', b: 'norse-freyja', label: 'Half the Slain', kind: 'gold', bow: 0.12, start: 0.36 },
+        { a: 'norse-loki', b: 'norse-fenrir', label: 'Father · Son', kind: 'gold', bow: 0.1, start: 0.42 },
+        { a: 'norse-loki', b: 'norse-hel', label: 'Father · Daughter', short: 'Daughter', kind: 'gold', bow: -0.1, start: 0.46 },
+        { a: 'norse-fenrir', b: 'norse-hel', label: 'Siblings', kind: 'gold', bow: 0.1, start: 0.5 },
+        { a: 'norse-thor', b: 'norse-loki', label: 'Road Companions', short: 'Companions', kind: 'gold', bow: 0.12, start: 0.54 },
+        { a: 'norse-odin', b: 'norse-loki', label: 'Blood-brothers', short: 'Brothers', kind: 'crimson', bow: 0.12, start: 0.58, dupe: true }
+      ],
+      slide: [['norse-odin', 'norse-ragnarok', 0.19, 0.37], ['norse-loki', 'norse-ragnarok', 0.20, 0.40], ['norse-fenrir', 'norse-ragnarok', 0.23, 0.43], ['norse-hel', 'norse-ragnarok', 0.26, 0.46],
+        ['norse-ravens', 'norse-odin', 0.40, 0.59], ['norse-thor', 'norse-odin', 0.43, 0.62], ['norse-freyja', 'norse-odin', 0.45, 0.64]],
+      cross: { 'norse-loki|norse-fenrir': [0.66, 0.83], 'norse-loki|norse-hel': [0.70, 0.88], 'norse-fenrir|norse-hel': [0.72, 0.9], 'norse-thor|norse-loki': [0.68, 0.86], 'norse-odin|norse-loki': [0.74, 0.92] }
+    },
+    v2: {
+      alt: { 'norse-ravens': 2400, 'norse-odin': 1100, 'norse-thor': 0, 'norse-loki': -640, 'norse-freyja': -1200, 'norse-fenrir': -2200, 'norse-hel': -3600 },
+      altKeys: ['norse-ravens', 'norse-odin', 'norse-thor', 'norse-loki', 'norse-freyja', 'norse-fenrir', 'norse-hel'],
+      status: [[1, 'In the crown of Yggdrasil'], [-999, 'Down among the roots'], [-1e9, 'Descending into Helheim']],
+      readout: { gate: 'The Hall of Realms', web: 'Yggdrasil' },
+      loreBelow: ['norse-ravens', 'norse-odin', 'norse-freyja', 'norse-fenrir'], loreTopRight: ['norse-thor', 'norse-loki'], loreHandoff: 'norse-hel',
+      loreTier: { 'norse-thor': 1, 'norse-loki': 1 },
+      lore: NO_LORE
+    }
+  };
+  R.norse.readouts = {
+    'norse-ravens': 'Asgard’s Crown', 'norse-odin': 'The Windswept Tree', 'norse-thor': 'The Midgard Sea', 'norse-loki': 'The Serpent’s Cave',
+    'norse-freyja': 'Fólkvangr', 'norse-fenrir': 'The Isle of Lyngvi', 'norse-hel': 'Helheim'
+  };
+
+  /* ================================================================== EGYPTIAN — the sun's night journey, from the Giza plateau down into the Duat */
+  var GOLD_E = '#FFB45A', GOLD_DEEP = '#C8922E', LAPIS = '#26619C', NIGHT_E = '#0B1026', TORCH = '#E08A3C', SET_RED = '#B23A2A', SEK_RED = '#A8281E', DUAT_GOLD = '#D4A24A', DUAT_LAPIS = '#14213D';
+
+  // Trial markup is owned by egyptian-trials.js' companion block below (kept in data so realm-dom.js can build the DOM).
+  // ---- bespoke Egyptian trial icons + helpers (stroke / fill use currentColor; styled in realm-egyptian.css section B) ----
+  var EICON = {
+    spear: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M8 58L40 26"/><path class="f" d="M36 30l6-24 16 8-8 20z"/><path class="s2" d="M4 62c6-3 10 3 16 0"/></svg>',
+    apep: '<svg class="eg-icon eg-icon--head" viewBox="0 0 64 72" aria-hidden="true"><path class="f" d="M16 72c0-14 4-22 10-28-8-4-13-11-13-21C13 9 21 0 32 0s19 9 19 23c0 10-5 17-13 21 6 6 10 14 10 28z"/><path class="eye" d="M22 20l8 3-8 4zM42 20l-8 3 8 4z"/><path class="s2" d="M32 34v10l-3 5M32 44l3 5"/></svg>',
+    wind: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M6 22h34a7 7 0 1 0-7-7M6 34h44a7 7 0 1 1-7 7M6 46h24"/><path class="s2" d="M44 22h14M50 10h8"/></svg>',
+    shelter: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M6 52c4-20 14-34 26-34s22 14 26 34z" opacity=".85"/><path class="s2" d="M6 52h52M22 40c4-8 16-8 20 0"/></svg>',
+    jar: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M22 8h20v6l6 8v22a14 14 0 0 1-14 14h-4A14 14 0 0 1 16 44V22l6-8z" opacity=".9"/><path class="s2" d="M22 14h20M18 30h28"/><path class="eg-beer" d="M20 38h24v6a12 12 0 0 1-12 12 12 12 0 0 1-12-12z"/></svg>',
+    brazier: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="eg-flame" d="M32 2c7 8 10 13 10 19a10 10 0 0 1-20 0c0-6 3-11 10-19z"/><path class="s" d="M14 34h36l-6 14H20zM32 48v10M22 58h20"/></svg>',
+    flame: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M32 4c8 9 12 15 12 22a12 12 0 0 1-24 0c0-4 2-8 5-11 0 5 3 7 5 7 0-7-2-12 2-18z"/></svg>',
+    city: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M6 56V30h10v-8h10v8h4V18h10v12h4v-6h10v32z" opacity=".85"/><path class="s2" d="M4 56h56"/></svg>',
+    stone: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="f" d="M10 56V26c0-12 10-20 22-20s22 8 22 20v30z" opacity=".3"/><path class="s2" d="M10 56V26c0-12 10-20 22-20s22 8 22 20v30zM24 30h16M22 38h20M26 46h12"/></svg>',
+    pen: '<svg class="eg-icon" viewBox="0 0 64 64" aria-hidden="true"><path class="s" d="M52 6L14 46l-4 10 10-4L58 12z"/><path class="s2" d="M44 14l6 6"/></svg>',
+    piece: function (k) {
+      var g = [
+        '<circle class="f" cx="20" cy="17" r="6"/><path class="s2" d="M12 27c2-4 14-4 16 0"/>',
+        '<path class="f" d="M20 29C8 21 10 11 16 12c3 0 4 2 4 4 0-2 1-4 4-4 6-1 8 9-4 17z"/>',
+        '<path class="s" d="M20 8v24"/><path class="s2" d="M14 12h12M15 17h10M14 22h12M15 27h10"/>',
+        '<path class="s" d="M10 28L26 12"/><path class="f" d="M26 12l6-3-3 7z"/>',
+        '<path class="s" d="M30 28L14 12"/><path class="f" d="M14 12l-6-3 3 7z"/>',
+        '<path class="s" d="M24 8v16l-8 6"/><path class="f" d="M12 30h8l-2-5z"/>',
+        '<path class="s" d="M16 8v16l8 6"/><path class="f" d="M20 30h8l-6-5z"/>'][k];
+      return '<svg class="eg-icon" viewBox="0 0 40 40" aria-hidden="true"><path class="f" d="M5 14L16 4l20 6v22l-12 6L6 30z" opacity=".3"/><path class="s2" d="M5 14L16 4l20 6v22l-12 6L6 30z"/>' + g + '</svg>';
+    }
+  };
+  function ePips(n, cls) { var s = '<div class="eg-pips' + (cls ? ' ' + cls : '') + '" aria-hidden="true">'; for (var i = 0; i < n; i++) s += '<i></i>'; return s + '</div>'; }
+  function eStone(n) { return '<button class="eg-stone" type="button" data-cursor="Choose"><span class="eg-stone__n" aria-hidden="true">' + n + '</span><b></b></button>'; }
+  function ePiece(k, name) { return '<button class="eg-piece" type="button" data-piece="' + k + '" data-cursor="Gather" aria-label="The ' + name + ', a golden piece of Osiris">' + EICON.piece(k) + '</button>'; }
+  var EG_PARTS = [['1/2', 'Smell'], ['1/4', 'Sight'], ['1/8', 'Thought'], ['1/16', 'Hearing'], ['1/32', 'Taste'], ['1/64', 'Touch']];
+  function ePart(k) { return '<button class="eg-part" type="button" data-part="' + k + '" data-cursor="Fit" aria-label="Fit the ' + EG_PARTS[k][0] + ' part, ' + EG_PARTS[k][1] + '"><b>' + EG_PARTS[k][0] + '</b><small>' + EG_PARTS[k][1] + '</small></button>'; }
+  function eJar(k) {
+    return '<div class="eg-chan"><button class="eg-jar" type="button" data-jar="' + k + '" data-cursor="Pour" aria-label="Pour jar ' + (k + 1) + ' of red beer into channel ' + (k + 1) + '">' + EICON.jar + '</button>' +
+      '<span class="eg-chan__flow" aria-hidden="true"><i></i></span></div>';
+  }
+  var EG_EYE = '<svg class="eg-eye" id="egEye" viewBox="0 0 120 80" aria-hidden="true">' +
+    '<path class="eg-slot" data-slot="0" d="M10 38Q28 16 52 19V55Q28 56 10 38Z"/>' +
+    '<circle class="eg-slot" data-slot="1" cx="62" cy="37" r="11"/>' +
+    '<path class="eg-slot eg-slot--ln" data-slot="2" d="M12 13Q58 -3 104 13"/>' +
+    '<path class="eg-slot" data-slot="3" d="M72 19Q94 20 106 37Q94 54 72 55Z"/>' +
+    '<path class="eg-slot eg-slot--ln" data-slot="4" d="M68 62Q58 78 72 76Q84 74 80 66"/>' +
+    '<path class="eg-slot eg-slot--ln" data-slot="5" d="M50 58L40 76"/></svg>';
+  var EG_SCALES = '<svg class="eg-scales__svg" viewBox="0 0 200 142" aria-hidden="true">' +
+    '<path class="eg-sc-base" d="M100 24V122M78 126h44l-6-8H84z"/>' +
+    '<g id="egBeam"><path class="eg-sc-beam" d="M28 22H172"/><circle class="eg-sc-knob" cx="28" cy="22" r="3.5"/><circle class="eg-sc-knob" cx="172" cy="22" r="3.5"/></g>' +
+    '<circle class="eg-sc-pivot" cx="100" cy="22" r="6"/>' +
+    '<g id="egPanL"><path class="eg-sc-str" d="M0 0L-24 38M0 0L24 38"/><path class="eg-sc-pan" d="M-30 38Q0 60 30 38Z"/>' +
+    '<path class="eg-heart" id="egHeart" d="M0 36C-16 24-14 12-7 13-3 13-1 16 0 18 1 16 3 13 7 13 14 12 16 24 0 36Z"/></g>' +
+    '<g id="egPanR"><path class="eg-sc-str" d="M0 0L-24 38M0 0L24 38"/><path class="eg-sc-pan" d="M-30 38Q0 60 30 38Z"/>' +
+    '<path class="eg-feather" d="M-3 37C-12 28-10 14 3 8 2 16 6 26-1 37zM-1 37L0 12"/></g>' +
+    '<g class="eg-ammit" aria-hidden="true"><path class="eg-ammit__b" d="M126 140Q128 120 148 118L168 114Q186 110 196 122L198 140Z"/>' +
+    '<path class="eg-ammit__t" d="M160 131l3-5 3 5 3-5 3 5 3-5 3 5"/><circle class="eg-ammit__e" cx="156" cy="123" r="2.6"/><circle class="eg-ammit__e" cx="168" cy="121" r="2.6"/></g>' +
+    '</svg>';
+
+  var EG_SCENES = [
+    { key: 'egypt-sphinx', side: 'left', no: 'I', ep: 'egypt-sphinx',
+      kicker: 'The Giza Plateau', title: 'Wake the<br><em>Sphinx</em>',
+      caption: 'Between the paws of the Sphinx, a prince once dreamed it promised him the throne if he cleared away the sand. Tonight it waits under the stars and asks a riddle.',
+      previewLabel: 'Scene preview', previewTitle: 'The Sphinx at Night',
+      trialClass: 'eg-sphinx', trialId: 'trialEgSphinx', trialLabel: 'Wake the Sphinx', trackName: 'Sphinx',
+      trial: '<div class="eg-riddle"><span class="eg-brazier" aria-hidden="true">' + EICON.brazier + '</span>' +
+        '<div class="eg-riddle__t"><p class="eg-riddle__k">The Sphinx asks</p><p class="eg-riddle__q" id="egSphinxQ" aria-live="polite"></p></div>' +
+        '<span class="eg-brazier" aria-hidden="true">' + EICON.brazier + '</span></div>' +
+        '<div class="eg-stones" id="egStones" role="group" aria-label="Three carved stones. Choose the one that answers the riddle">' + eStone('I') + eStone('II') + eStone('III') + '</div>' +
+        '<p class="trial__hint" id="egSphinxHint">Choose the stone that answers the riddle</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egRiddles">0</b> / 2 riddles answered</p>' + ePips(2) +
+        '<p class="inscription inscription--sm" id="egSphinxIns" aria-live="polite">The stars turn over the plateau. The Sphinx is waiting.</p>' },
+    { key: 'egypt-ra-apep', side: 'left', no: 'II', ep: 'egypt-ra-apep',
+      kicker: 'The Night Barque', title: 'Spear the<br><em>Serpent</em>',
+      caption: 'Each night Ra sails the dark river of the underworld, and the serpent Apep rises to swallow the sun. The gods at the prow drive it back under.',
+      previewLabel: 'Scene preview', previewTitle: 'Ra & Apep',
+      trialClass: 'eg-ra', trialId: 'trialEgRa', trialLabel: 'Spear the Serpent', trackName: 'Serpent',
+      trial: '<div class="eg-row eg-row--tight"><div class="eg-water" id="egWater" aria-hidden="true"><i class="eg-water__zone"></i>' +
+        '<span class="eg-water__head" id="egApepHead">' + EICON.apep + '</span><i class="eg-water__wave"></i></div>' +
+        '<button class="eg-main" id="egApepBtn" type="button" data-cursor="Strike" aria-describedby="egApepHint">' + EICON.spear +
+        '<span class="eg-main__lab" aria-hidden="true">Spear</span><span class="sr-only">Spear Apep when his head rears into the golden band. Space or Enter also strikes</span></button></div>' +
+        '<p class="trial__hint" id="egApepHint">Strike when the serpent’s head rears into the gold</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egHits">0</b> / 3 hits</p>' + ePips(3) +
+        '<p class="inscription inscription--sm" id="egApepIns" aria-live="polite">The black water stirs around the barque. Something vast is rising.</p>' },
+    { key: 'egypt-isis-osiris', side: 'left', no: 'III', ep: 'egypt-isis-osiris',
+      kicker: 'The Banks of the Nile', title: 'Gather the<br><em>Pieces</em>',
+      caption: 'Set killed his brother Osiris and scattered his body. Isis, with her sister Nephthys, searches the Nile for every piece and gathers him whole.',
+      previewLabel: 'Scene preview', previewTitle: 'Isis & Osiris',
+      trialClass: 'eg-isis', trialId: 'trialEgIsis', trialLabel: 'Gather the Pieces', trackName: 'Pieces',
+      trial: '<div class="eg-row"><div class="eg-mask" id="egMask" aria-hidden="true"><svg viewBox="0 0 80 100"><path class="m" d="M40 4C20 4 10 18 10 36L6 88l20-8 4 16h20l4-16 20 8-4-52C70 18 60 4 40 4z"/>' +
+        '<path class="face" d="M40 20c-10 0-14 10-14 22 0 14 6 24 14 24s14-10 14-24c0-12-4-22-14-22z"/><path class="st" d="M16 40l4 40M64 40l-4 40M22 30c6-8 30-8 36 0"/><path class="eye" d="M30 40h8M42 40h8"/></svg></div>' +
+        '<div class="eg-copy"><p class="trial__hint" id="egPieceHint">Find the head of Osiris on the bank</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egGathered">0</b> / 7 pieces</p>' + ePips(7) + '</div></div>' +
+        '<div class="eg-bank" id="egBank" role="group" aria-label="The bank of the Nile, seven golden pieces of Osiris. Gather them in order">' +
+        ePiece(0, 'head') + ePiece(1, 'heart') + ePiece(2, 'spine') + ePiece(3, 'right arm') + ePiece(4, 'left arm') + ePiece(5, 'right leg') + ePiece(6, 'left leg') + '</div>' +
+        '<p class="inscription inscription--sm" id="egPieceIns" aria-live="polite">The reeds are quiet. Gold glints in the mud.</p>' },
+    { key: 'egypt-set-storm', side: 'right', no: 'IV', ep: 'egypt-set-storm',
+      kicker: 'The Red Desert', title: 'Brave the<br><em>Red Storm</em>',
+      caption: 'Set is the god of the desert, of storms and of disorder, and his colour is red. He walks the wall of sand, and the wind decides who crosses.',
+      previewLabel: 'Scene preview', previewTitle: 'Set & the Storm',
+      trialClass: 'eg-set', trialId: 'trialEgSet', trialLabel: 'Brave the Red Storm', trackName: 'Storm',
+      trial: '<div class="eg-wind" id="egWind" aria-hidden="true"><i class="eg-wind__calm"></i><i class="eg-wind__mark" id="egWindMark"></i><span class="eg-wind__lab">Calm</span><span class="eg-wind__lab eg-wind__lab--r">Gust</span></div>' +
+        '<div class="eg-cross" id="egCross" role="progressbar" aria-label="Crossing the red desert" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="egStormFill"></i><b id="egWalker" aria-hidden="true"></b></div>' +
+        '<div class="eg-row eg-row--tight"><button class="eg-main" id="egStormBtn" type="button" data-cursor="Hold" aria-pressed="false" aria-describedby="egStormHint">' + EICON.wind +
+        '<span class="eg-main__lab" aria-hidden="true" id="egStormLab">Advance</span><span class="sr-only">Advance. Hold it down to walk, or press Space to start and stop. Let go in a gust</span></button>' +
+        '<button class="eg-side" id="egShelterBtn" type="button" data-cursor="Shelter" aria-describedby="egStormHint">' + EICON.shelter + '<span>Shelter</span></button>' +
+        '<div class="eg-copy"><p class="trial__hint" id="egStormHint">Hold to walk while the wind is calm. Let go to shelter in a gust</p>' +
+        '<p class="eg-count" aria-live="polite">Crossed <b id="egCrossed">0</b>%</p></div></div>' +
+        '<p class="inscription inscription--sm" id="egStormIns" aria-live="polite">A red wall of sand leans over the dunes. The wind has a rhythm.</p>' },
+    { key: 'egypt-horus-set', side: 'left', no: 'V', ep: 'egypt-horus-set',
+      kicker: 'The Hall of Judgement', title: 'Restore the<br><em>Eye</em>',
+      caption: 'Horus and Set fight for the throne of Osiris, and Horus loses an eye. Restored, the wedjat became the great symbol of protection.',
+      previewLabel: 'Scene preview', previewTitle: 'Horus & Set',
+      trialClass: 'eg-horus', trialId: 'trialEgHorus', trialLabel: 'Restore the Eye', trackName: 'Eye',
+      trial: '<div class="eg-row eg-row--tight">' + EG_EYE +
+        '<div class="eg-copy"><p class="trial__hint" id="egEyeHint">Fit each broken part back onto the eye</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egParts">0</b> / 6 parts · <span id="egSum">0/64</span></p>' + ePips(6) + '</div></div>' +
+        '<div class="eg-parts" id="egPartsTray" role="group" aria-label="The six broken parts of the wedjat">' + ePart(0) + ePart(1) + ePart(2) + ePart(3) + ePart(4) + ePart(5) + '</div>' +
+        '<p class="inscription inscription--sm" id="egEyeIns" aria-live="polite">Six fragments lie where Set flung them.</p>' },
+    { key: 'egypt-thoth', side: 'left', no: 'VI', ep: 'egypt-thoth',
+      kicker: 'The House of Life', title: 'Write the<br><em>Words</em>',
+      caption: 'Thoth, the ibis-headed scribe of the gods, keeps the written word and the measure of the moon. What he writes cannot be unwritten.',
+      previewLabel: 'Scene preview', previewTitle: 'Thoth the Scribe',
+      trialClass: 'eg-thoth', trialId: 'trialEgThoth', trialLabel: 'Write the Words of Power', trackName: 'Words',
+      trial: '<div class="eg-row"><div class="eg-glyphbox" id="egGlyphBox"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="egGhost"></g><g id="egInk"></g></svg>' +
+        '<button class="eg-wp" type="button" data-wp="0" tabindex="-1"></button><button class="eg-wp" type="button" data-wp="1" tabindex="-1"></button>' +
+        '<button class="eg-wp" type="button" data-wp="2" tabindex="-1"></button><button class="eg-wp" type="button" data-wp="3" tabindex="-1"></button></div>' +
+        '<div class="eg-copy"><p class="trial__hint" id="egWordsHint">Follow the glowing mark with the reed pen</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egGlyphs">0</b> / 3 words</p>' + ePips(3) +
+        '<div class="eg-shelves" aria-hidden="true"><div class="eg-shelf"><i></i><i></i><i></i><i></i></div><div class="eg-shelf"><i></i><i></i><i></i><i></i></div><div class="eg-shelf"><i></i><i></i><i></i><i></i></div></div></div></div>' +
+        '<p class="inscription inscription--sm" id="egWordsIns" aria-live="polite">Thoth dips the reed in ink and waits.</p>' },
+    { key: 'egypt-sekhmet', side: 'left', no: 'VII', ep: 'egypt-sekhmet',
+      kicker: 'The Field of Slaughter', title: 'Calm the<br><em>Lioness</em>',
+      caption: 'Ra sent Sekhmet, the lioness, to punish mankind. Her rage only ended when she drank beer dyed red, believing it was blood.',
+      previewLabel: 'Scene preview', previewTitle: 'Sekhmet, Eye of Ra',
+      trialClass: 'eg-sekhmet', trialId: 'trialEgSekhmet', trialLabel: 'Calm the Lioness', trackName: 'Lioness',
+      trial: '<div class="eg-fury" id="egFury" aria-hidden="true"><span class="eg-fury__ic">' + EICON.flame + '</span><span class="eg-fury__bar"><i id="egFuryFill"></i></span><span class="eg-fury__ic eg-fury__ic--city">' + EICON.city + '</span></div>' +
+        '<div class="eg-chans" id="egChans" role="group" aria-label="Five jars of red beer and the channels they feed">' + eJar(0) + eJar(1) + eJar(2) + eJar(3) + eJar(4) + '</div>' +
+        '<p class="trial__hint" id="egLionHint">Pour the red beer into each channel before her fury reaches the city</p>' +
+        '<p class="eg-count" aria-live="polite"><b id="egFlooded">0</b> / 5 channels flooded</p>' + ePips(5) +
+        '<p class="inscription inscription--sm" id="egLionIns" aria-live="polite">Her roar comes across the fields. The beer is dyed red as blood.</p>' },
+    { key: 'egypt-duat-weighing', side: 'left', no: 'VIII', ep: 'egypt-duat-weighing',
+      kicker: 'The Hall of Two Truths', title: 'Weigh the<br><em>Heart</em>',
+      caption: 'In the Duat the heart is set on the scales against the feather of Ma’at. Anubis tends the balance, Thoth records, and Ammit waits.',
+      previewLabel: 'Scene preview', previewTitle: 'The Weighing of the Heart',
+      trialClass: 'eg-duat', trialId: 'trialEgDuat', trialLabel: 'Weigh the Heart', trackName: 'Heart',
+      trial: '<div class="eg-row eg-row--top"><div class="eg-scales" id="egScales" style="--stir:0;--light:0">' + EG_SCALES + '</div>' +
+        '<div class="eg-copy"><p class="eg-decl" id="egDecl" aria-live="polite"></p>' +
+        '<div class="eg-duo" role="group" aria-label="Answer the confession"><button class="eg-say eg-say--true" id="egTrue" type="button" data-cursor="Speak">Speak truly</button>' +
+        '<button class="eg-say eg-say--waver" id="egWaver" type="button" data-cursor="Waver">Waver</button></div>' +
+        '<p class="eg-count" aria-live="polite"><b id="egConf">0</b> / 6 confessions</p>' + ePips(6) + '</div></div>' +
+        '<p class="trial__hint" id="egHeartHint">Say each line. Truth keeps the heart light</p>' +
+        '<p class="inscription inscription--sm" id="egHeartIns" aria-live="polite">Anubis sets your heart on the scales. Ma’at’s feather waits on the other side.</p>' }
+  ];
+
+  var EG_LORE = {
+    'egypt-sphinx': { entry: 'egypt-sphinx', name: 'The Sphinx', tag: 'Guardian of Giza', beat: [0.36, 0.66], facts: [
+      'Carved from the bedrock beside the pyramid of Khafre, with a lion’s body and a human head.', 'The Dream Stele between its paws tells how it promised Thutmose IV the throne if he cleared the sand.'] },
+    'egypt-ra-apep': { entry: 'egypt-ra', name: 'Ra & Apep', tag: 'The Sun’s Night Journey', beat: [0.36, 0.66], facts: [
+      'Each night Ra travels through the underworld in his barque, and the serpent Apep tries to stop the sun.', 'In the Book of Overthrowing Apep, spells and gods, often Set at the prow, defeat the serpent so the sun can rise.'] },
+    'egypt-isis-osiris': { entry: 'egypt-isis', name: 'Isis & Osiris', tag: 'The Gathered King', beat: [0.36, 0.66], facts: [
+      'In Plutarch’s account Set cut Osiris into pieces and scattered them; Isis gathered them.', 'Osiris was restored and became ruler of the dead; their son Horus was conceived afterwards.'] },
+    'egypt-set-storm': { entry: 'egypt-set', name: 'Set', tag: 'Lord of the Red Land', beat: [0.36, 0.66], facts: [
+      'God of the desert, storms, disorder and foreign lands, linked with the colour red.', 'His “Set animal” head, long curved snout and tall squared ears, has never been matched to a real species.'] },
+    'egypt-horus-set': { entry: 'egypt-horus', name: 'Horus & Set', tag: 'The Contendings', beat: [0.36, 0.66], facts: [
+      'In the Contendings of Horus and Seth the two fight for the throne of Osiris, and Horus loses an eye.', 'Restored by Hathor or by Thoth depending on the telling, the wedjat became a protective symbol.'] },
+    'egypt-thoth': { entry: 'egypt-thoth', name: 'Thoth', tag: 'Scribe of the Gods', beat: [0.36, 0.66], facts: [
+      'Ibis-headed (sometimes baboon) god of writing, wisdom and the moon.', 'At the weighing of the heart he records the result, and he is credited with restoring the Eye of Horus.'] },
+    'egypt-sekhmet': { entry: 'egypt-sekhmet', name: 'Sekhmet', tag: 'The Powerful One', beat: [0.36, 0.66], facts: [
+      'In the Book of the Heavenly Cow, Ra sends her to punish humans; beer dyed red stops her.', 'She was also a goddess of healing, and her priests were physicians.'] },
+    'egypt-duat-weighing': { entry: 'egypt-duat', name: 'The Duat', tag: 'Hall of Two Truths', beat: [0.34, 0.62], facts: [
+      'The heart of the dead is weighed against the feather of Ma’at; Anubis tends the scales and Thoth records the verdict.', 'Ammit, part crocodile, lion and hippopotamus, devours a heart heavier than the feather.'] }
+  };
+
+  var EG_NODES = [
+    { id: 'egypt-ra-apep', ch: 'egypt-ra-apep', entry: 'egypt-ra', mx: 0.27, my: 0.02, name: 'Ra', sub: 'The sun god', x: 0.37, y: 0.1, d: 0.9, still: 'egypt-ra-apep', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.03 },
+    { id: 'egypt-isis-osiris', ch: 'egypt-isis-osiris', entry: 'egypt-isis', mx: 0.73, my: 0.02, name: 'Isis', sub: 'Mistress of magic', x: 0.63, y: 0.1, d: 0.9, still: 'egypt-isis-osiris', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.0 },
+    { id: 'egypt-sekhmet', ch: 'egypt-sekhmet', entry: 'egypt-sekhmet', mx: 0.1, my: 0.25, name: 'Sekhmet', sub: 'The lioness', x: 0.17, y: 0.3, d: 0.6, still: 'egypt-sekhmet', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.12 },
+    { id: 'egypt-sphinx', ch: 'egypt-sphinx', entry: 'egypt-sphinx', mx: 0.9, my: 0.25, name: 'The Sphinx', sub: 'Guardian of Giza', x: 0.83, y: 0.3, d: 0.6, still: 'egypt-sphinx', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.14 },
+    { id: 'egypt-duat-weighing', ch: 'egypt-duat-weighing', entry: 'egypt-duat', mx: 0.5, my: 0.45, name: 'The Duat', sub: 'Hall of Two Truths', x: 0.5, y: 0.47, d: 0.8, still: 'egypt-duat-weighing', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0 },
+    { id: 'egypt-set-storm', ch: 'egypt-set-storm', entry: 'egypt-set', mx: 0.2, my: 0.66, name: 'Set', sub: 'Lord of storms', x: 0.27, y: 0.68, d: 0.7, still: 'egypt-set-storm', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.07 },
+    { id: 'egypt-horus-set', ch: 'egypt-horus-set', entry: 'egypt-horus', mx: 0.8, my: 0.66, name: 'Horus', sub: 'The falcon king', x: 0.73, y: 0.68, d: 0.7, still: 'egypt-horus-set', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.1 },
+    { id: 'egypt-thoth', ch: 'egypt-thoth', entry: 'egypt-thoth', mx: 0.5, my: 0.92, name: 'Thoth', sub: 'Scribe of the gods', x: 0.5, y: 0.93, d: 0.6, still: 'egypt-thoth', fx: 0.5, fy: 0.5, fr: 0.5, delay: 0.2 }
+  ];
+
+  var egChapters = [{ key: 'gate', name: 'The Realm Gate', seq: 'realm-gate', still: 'realm-gate', focal: 0.5, alt: null }];
+  [
+    // key, name, focal, depth(m), wipe(scene key whose wipe flavour is reused), flare, cam[scale, drift]
+    ['egypt-sphinx', 'The Giza Plateau', 0.62, 0, 'zeus', ['255,180,90', '255,240,210'], [1.04, 0.03]],
+    ['egypt-ra-apep', 'The Night Barque', 0.5, -300, 'poseidon', ['255,200,110', '255,244,214'], [1.03, 0.03]],
+    ['egypt-isis-osiris', 'The Banks of the Nile', 0.5, -700, 'athena', null, [1.03, 0.03]],
+    ['egypt-set-storm', 'The Red Desert', 0.45, -1100, 'cerberus', ['210,70,50', '255,190,150'], [1.03, 0.03]],
+    ['egypt-horus-set', 'The Hall of Judgement', 0.5, -1600, 'medusa', null, [1.03, 0.03]],
+    ['egypt-thoth', 'The House of Life', 0.62, -2100, 'styx', null, [1.03, 0.03]],
+    ['egypt-sekhmet', 'The Field of Slaughter', 0.5, -2600, 'cerberus', null, [1.03, 0.03]],
+    ['egypt-duat-weighing', 'The Hall of Two Truths', 0.55, -3200, 'hades', null, [1.0, 0.03]]
+  ].forEach(function (c) {
+    egChapters.push({ key: c[0], name: c[1], seq: c[0], still: c[0], focal: c[2], alt: c[3], wipe: c[4], flare: c[5], cam: c[6] });
+  });
+  egChapters.push({ key: 'web', name: 'The Duat', seq: null, still: null, focal: 0.5, alt: null });
+
+  var egEpisodes = {}, egEpOrder = [];
+  EG_SCENES.forEach(function (s) {
+    egEpisodes[s.ep] = {
+      who: s.previewTitle, title: s.previewTitle, myth: 'Egyptian · ' + s.kicker, previewLabel: s.previewLabel,
+      video: 'assets/video/' + s.key + '-desktop.mp4', poster: 'assets/desktop/scene-' + s.key + '.webp', preview: true
+    };
+    egEpOrder.push(s.ep);
+  });
+
+  R.egyptian = {
+    id: 'egyptian', name: 'Egyptian', open: true, opening: 'sand', rgb: [255, 180, 90], label: 'The Egyptian Realm', accent: GOLD_E, cls: 'eg',
+    pageTitle: 'Iron Saga Myths — The Egyptian Realm',
+    tokens: { gold: GOLD_E, deep: GOLD_DEEP, lapis: LAPIS, night: NIGHT_E, torch: TORCH, set: SET_RED, sekhmet: SEK_RED, duat: DUAT_LAPIS, duatGold: DUAT_GOLD },
+    roles: { first: 'egypt-sphinx', last: 'egypt-duat-weighing', finStart: 'egypt-sekhmet', stickReset: 'egypt-isis-osiris', fogA: 'egypt-set-storm', fogB: 'egypt-duat-weighing', hub: 'egypt-duat-weighing' },
+    fogAmount: 0.3,
+    bootStill: 'egypt-sphinx',
+    short: { 'egypt-sphinx': 'Sphinx', 'egypt-ra-apep': 'Ra', 'egypt-isis-osiris': 'Isis', 'egypt-set-storm': 'Set', 'egypt-horus-set': 'Horus', 'egypt-thoth': 'Thoth', 'egypt-sekhmet': 'Sekhmet', 'egypt-duat-weighing': 'Duat' },
+    text: {
+      h1: 'Iron Saga Myths — choose a realm, then follow the sun’s night journey from the Sphinx down into the Duat',
+      noscript: 'The Egyptian realm needs JavaScript to play. Watch the saga on ',
+      description: 'Iron Saga Myths — short, dark mythology films. Walk the Egyptian realm from the Sphinx at night down into the Duat and watch the heart weighed against the feather.',
+      threadAria: 'Finale — the Duat and the gods of Egypt'
+    },
+    focus: {
+      'egypt-sphinx': { band: [0.12, 0.6] }, 'egypt-ra-apep': { band: [0.12, 0.6] }, 'egypt-isis-osiris': { band: [0.12, 0.6] }, 'egypt-set-storm': { band: [0.12, 0.6] },
+      'egypt-horus-set': { band: [0.12, 0.6] }, 'egypt-thoth': { band: [0.12, 0.6] }, 'egypt-sekhmet': { band: [0.12, 0.6] }, 'egypt-duat-weighing': { band: [0.12, 0.6] }
+    },
+    finaleBg: 'assets/desktop/scene-egypt-duat-weighing.webp',
+    chapters: egChapters,
+    spans: [0.05, 0.115, 0.115, 0.115, 0.115, 0.115, 0.115, 0.115, 0.12, 0.05],
+    scenes: EG_SCENES,
+    episodes: egEpisodes, epOrder: egEpOrder,
+    baseGrade: {
+      gate: { c: '#7a6a58', a: .2 },
+      'egypt-sphinx': { c: '#b8863c', a: .2 },     // desert gold under stars
+      'egypt-ra-apep': { c: '#c8922e', a: .22 },   // solar gold on black water
+      'egypt-isis-osiris': { c: '#3f6fa0', a: .22 },// lapis night on the Nile
+      'egypt-set-storm': { c: '#b23a2a', a: .24 }, // storm red
+      'egypt-horus-set': { c: '#3f72a8', a: .22 }, // lapis + torchlight
+      'egypt-thoth': { c: '#d4a24a', a: .22 },     // candle gold
+      'egypt-sekhmet': { c: '#a8281e', a: .26 },   // lioness red
+      'egypt-duat-weighing': { c: '#2a4670', a: .3 },// lapis shadow
+      web: { c: '#d4a24a', a: .28 }
+    },
+    audio: {
+      roots: { gate: 49, 'egypt-sphinx': 55, 'egypt-ra-apep': 46.25, 'egypt-isis-osiris': 51.9, 'egypt-set-storm': 41.2, 'egypt-horus-set': 43.65, 'egypt-thoth': 38.9, 'egypt-sekhmet': 36.7, 'egypt-duat-weighing': 32.7, web: 41.2 },
+      rates: { gate: 0.2, 'egypt-sphinx': 0.1, 'egypt-ra-apep': 0.2, 'egypt-isis-osiris': 0.12, 'egypt-set-storm': 0.9, 'egypt-horus-set': 0.4, 'egypt-thoth': 0.15, 'egypt-sekhmet': 0.6, 'egypt-duat-weighing': 0.3, web: 0.4 }
+    },
+    mix: {
+      'egypt-sphinx': { ember: 0.14, ash: 0, snow: 0, mote: 0.26, mist: 0.08, ec: 'amber', mc: 'gold', gc: 'amber' },
+      'egypt-ra-apep': { ember: 0.08, ash: 0, snow: 0, mote: 0.24, mist: 0.16, ec: 'gold', mc: 'gold', gc: 'gold' },
+      'egypt-isis-osiris': { ember: 0.1, ash: 0, snow: 0, mote: 0.2, mist: 0.2, ec: 'amber', mc: 'pale', gc: 'gold' },
+      'egypt-set-storm': { ember: 0.22, ash: 0.3, snow: 0, mote: 0.3, mist: 0.1, ec: 'ember', mc: 'amber', gc: 'ember' },
+      'egypt-horus-set': { ember: 0.2, ash: 0.08, snow: 0, mote: 0.16, mist: 0.12, ec: 'amber', mc: 'gold', gc: 'amber' },
+      'egypt-thoth': { ember: 0.1, ash: 0.04, snow: 0, mote: 0.24, mist: 0.1, ec: 'amber', mc: 'gold', gc: 'gold' },
+      'egypt-sekhmet': { ember: 0.3, ash: 0.16, snow: 0, mote: 0.16, mist: 0.12, ec: 'crimson', mc: 'ember', gc: 'ember' },
+      'egypt-duat-weighing': { ember: 0, ash: 0.06, snow: 0, mote: 0.2, mist: 0.26, ec: 'gold', mc: 'spirit', gc: 'gold' }
+    },
+    reel: {
+      // clearly-marked placeholders: nothing here is a published episode
+      cards: [
+        { title: 'Ra & the Serpent', thumb: 'assets/thumbs/scene-egypt-ra-apep.webp', href: TIKTOK, where: 'TikTok' },
+        { title: 'Isis & Osiris', thumb: 'assets/thumbs/scene-egypt-isis-osiris.webp', href: YOUTUBE, where: 'YouTube' },
+        { title: 'Horus vs Set', thumb: 'assets/thumbs/scene-egypt-horus-set.webp', href: TIKTOK, where: 'TikTok' },
+        { title: 'Weighing the Heart', thumb: 'assets/thumbs/scene-egypt-duat-weighing.webp', href: YOUTUBE, where: 'YouTube' }
+      ],
+      more: [
+        { title: 'Follow on TikTok', sub: '@ironsagamyths', href: TIKTOK, thumb: 'assets/thumbs/scene-egypt-sphinx.webp', arrow: '↗' },
+        { title: 'Subscribe on YouTube', sub: '@IronSagaMyths', href: YOUTUBE, thumb: 'assets/thumbs/scene-egypt-thoth.webp', arrow: '↗' }
+      ],
+      heading: 'Episode Reel', sub: 'coming soon, none released yet'
+    },
+    finale: {
+      kicker: 'The Hall of Two Truths', title: 'The Duat: <br>Gods of the Night <br>and the <em>Weighing</em>',
+      caption: 'Sun and storm, scribe and lioness, judge and king: eight figures bound by one night journey. Choose a figure to trace their ties, then open their Grimoire page.',
+      legend: ['Kin &amp; kingship', 'Strife &amp; judgement'],
+      ariaWeb: 'The finale — the Duat and its gods',
+      ariaNodes: 'Figures of the Egyptian journey — choose one to trace their ties, then open their Grimoire entry',
+      nodeAction: 'open their Grimoire entry'
+    },
+    web: {
+      hub: 'egypt-duat-weighing', openL: 'egypt-set-storm', openLDest: 'egypt-set-storm', trunkR: ['egypt-horus-set', 'egypt-isis-osiris'], nodeOpens: 'grimoire',
+      gold: [232, 178, 84], goldHi: [255, 236, 190], crim: [210, 70, 50], crimHi: [255, 190, 150],
+      sprGold: [232, 178, 84], sprCrim: [220, 80, 50],
+      nodes: EG_NODES,
+      links: [
+        { a: 'egypt-duat-weighing', b: 'egypt-isis-osiris', label: 'Judge of the Dead', kind: 'gold', bow: 0.08, start: 0.1 },
+        { a: 'egypt-duat-weighing', b: 'egypt-ra-apep', label: 'Night Journey', kind: 'gold', bow: -0.1, start: 0.14 },
+        { a: 'egypt-duat-weighing', b: 'egypt-thoth', label: 'Records the Verdict', short: 'Verdict', kind: 'gold', bow: 0.1, start: 0.18 },
+        { a: 'egypt-duat-weighing', b: 'egypt-sphinx', label: 'Guards the Necropolis', short: 'Guardian', kind: 'gold', bow: -0.1, start: 0.22 },
+        { a: 'egypt-ra-apep', b: 'egypt-sekhmet', label: 'Eye of Ra', kind: 'gold', bow: -0.08, start: 0.28 },
+        { a: 'egypt-ra-apep', b: 'egypt-set-storm', label: 'Spears Apep', kind: 'gold', bow: -0.12, start: 0.32 },
+        { a: 'egypt-isis-osiris', b: 'egypt-horus-set', label: 'Mother · Son', kind: 'gold', bow: 0.12, start: 0.36 },
+        { a: 'egypt-set-storm', b: 'egypt-horus-set', label: 'The Contendings', short: 'Contest', kind: 'crimson', bow: 0.1, start: 0.42 },
+        { a: 'egypt-isis-osiris', b: 'egypt-set-storm', label: 'Killed Osiris', short: 'Murder', kind: 'crimson', bow: -0.1, start: 0.46 },
+        { a: 'egypt-horus-set', b: 'egypt-thoth', label: 'Restores the Eye', short: 'The Eye', kind: 'gold', bow: 0.1, start: 0.5 },
+        { a: 'egypt-horus-set', b: 'egypt-sphinx', label: 'Horemakhet', kind: 'gold', bow: -0.1, start: 0.54 }
+      ],
+      slide: [['egypt-isis-osiris', 'egypt-duat-weighing', 0.19, 0.37], ['egypt-ra-apep', 'egypt-duat-weighing', 0.20, 0.40], ['egypt-thoth', 'egypt-duat-weighing', 0.23, 0.43], ['egypt-sphinx', 'egypt-duat-weighing', 0.26, 0.46],
+        ['egypt-sekhmet', 'egypt-ra-apep', 0.40, 0.59], ['egypt-set-storm', 'egypt-ra-apep', 0.43, 0.62], ['egypt-horus-set', 'egypt-isis-osiris', 0.45, 0.64]],
+      cross: { 'egypt-set-storm|egypt-horus-set': [0.66, 0.83], 'egypt-isis-osiris|egypt-set-storm': [0.70, 0.88], 'egypt-horus-set|egypt-thoth': [0.72, 0.9], 'egypt-horus-set|egypt-sphinx': [0.68, 0.86] }
+    },
+    v2: {
+      alt: { 'egypt-sphinx': 0, 'egypt-ra-apep': -300, 'egypt-isis-osiris': -700, 'egypt-set-storm': -1100, 'egypt-horus-set': -1600, 'egypt-thoth': -2100, 'egypt-sekhmet': -2600, 'egypt-duat-weighing': -3200 },
+      altKeys: ['egypt-sphinx', 'egypt-ra-apep', 'egypt-isis-osiris', 'egypt-set-storm', 'egypt-horus-set', 'egypt-thoth', 'egypt-sekhmet', 'egypt-duat-weighing'],
+      status: [[-100, 'Under the stars of Giza'], [-2000, 'Down the night river'], [-1e9, 'Descending into the Duat']],
+      readout: { gate: 'The Hall of Realms', web: 'The Duat' },
+      loreBelow: ['egypt-sphinx', 'egypt-isis-osiris', 'egypt-sekhmet', 'egypt-thoth'], loreTopRight: ['egypt-ra-apep', 'egypt-horus-set', 'egypt-duat-weighing'], loreHandoff: 'egypt-duat-weighing',
+      lore: EG_LORE
+    }
+  };
+  R.egyptian.readouts = {
+    'egypt-sphinx': 'The Giza Plateau', 'egypt-ra-apep': 'The Night Barque', 'egypt-isis-osiris': 'The Banks of the Nile', 'egypt-set-storm': 'The Red Desert',
+    'egypt-horus-set': 'The Hall of Judgement', 'egypt-thoth': 'The House of Life', 'egypt-sekhmet': 'The Field of Slaughter', 'egypt-duat-weighing': 'The Hall of Two Truths'
   };
 })();

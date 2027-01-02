@@ -242,8 +242,8 @@ html[data-realm="japanese"] .trial--jp .jp-hint { margin-top: 12px; }
 html[data-realm="japanese"] .reel__head { flex-wrap: wrap; justify-content: flex-start; }
 html[data-realm="japanese"] .reel__head .reel__title { margin-right: auto; }
 html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(24px, min(4.4vw, 7.2vh), 70px); }
-@media (min-width: 721px) and (max-height: 940px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(24px, min(3.8vw, 7.2vh), 58px); } }
-@media (max-width: 720px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(22px, 7vw, 28px); } }
+@media (min-width: 768px) and (max-height: 940px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(24px, min(3.8vw, 7.2vh), 58px); } }
+@media (max-width: 767px) { html[data-realm="japanese"] .ch.finale .finale__head .title { font-size: clamp(22px, 7vw, 28px); } }
 html[data-realm="japanese"] .legend li:first-child i { background: var(--gold-hi); }
 html[data-realm="japanese"] .legend li:nth-child(2) i { background: #d8402c; }
 
@@ -261,13 +261,13 @@ html[data-realm="japanese"] .rail__ro-lab { white-space: nowrap; }
   html[data-realm="japanese"] .jp-moon-dial { width: 160px; }
   html[data-realm="japanese"] .trial--jp-seal { width: 440px; }
 }
-@media (min-width: 721px) and (max-width: 1060px) {
+@media (min-width: 768px) and (max-width: 1060px) {
   html[data-realm="japanese"] .trial--jp-right { right: calc(var(--pad) + 206px); }   /* still clear of the depth readout */
 }
 @media (max-width: 1060px) {
   html[data-realm="japanese"] .ch--jp .copy { max-width: min(560px, 62vw); }
 }
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   html[data-realm="japanese"] .trial--jp-right { right: var(--pad); }
   html[data-realm="japanese"] .title--jp { font-size: clamp(27px, 8.2vw, 37px); }
   html[data-realm="japanese"] .ch--jp .copy { max-width: none; }
@@ -303,3 +303,30 @@ html[data-realm="japanese"] .rail__ro-lab { white-space: nowrap; }
   html[data-realm="japanese"] .jp-pad.is-hit, #jpMirrorBtn.is-holding .jp-icon, html[data-realm="japanese"] .tracker__item.is-pulse { animation: none; }
   .jp-ring .jp-ring__fill, .jp-pips i { transition: none; }
 }
+
+/* ---- visual pass 2027-01-02: desktop text kept off the figures ---- */
+@media (min-width: 768px) {
+  html[data-realm="japanese"] .ch-2 .copy--right { right: calc(var(--v2-rail-zone) + 76px + 18vw); max-width: min(500px, 38vw); }
+  html[data-realm="japanese"] .ch-8 .copy--right { right: calc(var(--v2-rail-zone) + 76px + 26vw); max-width: min(420px, 32vw); }
+}
+
+/* Japanese trial panels sit on bright art: denser fill, larger and brighter status / instruction text. */
+html[data-realm="japanese"] body .trial--jp {
+  background: radial-gradient(ellipse 110% 100% at 18% 48%, rgba(13,10,9,.9) 0%, rgba(11,9,8,.82) 45%, rgba(8,6,6,.72) 100%);
+}
+html[data-realm="japanese"] .trial--jp .trial__hint { font-size: 14px; color: #f4ecda; }
+html[data-realm="japanese"] .trial--jp .jp-count { font-size: 12px; color: #f0e6d0; }
+html[data-realm="japanese"] .trial--jp .jp-phase { font-size: 11px; color: #e9e0cc; }
+html[data-realm="japanese"] .trial--jp .inscription, html[data-realm="japanese"] .trial--jp .inscription--sm { color: #f6eedb; opacity: 1; font-size: 14px; }
+html[data-realm="japanese"] .trial--jp .trial__label { color: #f0e6d0; }
+@media (max-width: 767px) {
+  html[data-realm="japanese"] .trial--jp .trial__hint { font-size: 12.5px; }
+  html[data-realm="japanese"] .trial--jp .jp-count { font-size: 11px; }
+  html[data-realm="japanese"] .trial--jp .jp-phase { font-size: 9.5px; }
+  html[data-realm="japanese"] .trial--jp .inscription, html[data-realm="japanese"] .trial--jp .inscription--sm { font-size: 12.5px; }
+}
+
+/* Titles and captions over bright Japanese art: a denser soft shade behind the text block, brighter caption. */
+html[data-realm="japanese"] .ch--jp .copy::before { inset: -56px -84px; background: radial-gradient(closest-side, rgba(14, 8, 5, .9) 0%, rgba(14, 8, 5, .72) 58%, transparent 100%); }
+html[data-realm="japanese"] .stage[data-key="jp-yomi"] .ch--jp .copy::before { background: radial-gradient(closest-side, rgba(5, 3, 4, .7), transparent); }
+html[data-realm="japanese"] .ch--jp .caption { color: #f6eedb; }

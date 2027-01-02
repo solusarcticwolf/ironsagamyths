@@ -9,9 +9,9 @@
 
   var entries = [
     {
-      id: 'zeus', name: 'Zeus', epithet: 'King of Olympus · Wielder of the Thunderbolt',
+      id: 'zeus', frame: { src: 'portrait', box: [0.25, 0.17, 0.78, 0.66] }, name: 'Zeus', epithet: 'King of Olympus · Wielder of the Thunderbolt',
       realm: 'greek', category: 'olympian', inTrials: true, trialJumpKey: 'zeus',
-      portrait: S('zeus'), portraitPos: 'center 25%', ribbonColor: '#e0b24a',
+      portrait: P('zeus'), portraitPos: 'center 18%', ribbonColor: '#e0b24a',
       origins: 'Youngest son of the Titans Cronus and Rhea, hidden in a Cretan cave so his father could not swallow him like the others. He grew up on goat’s milk and the clash of bronze shields, then freed his siblings and broke the Titans in a ten-year war. When the brothers drew lots for the world, Zeus took the sky and the sovereignty of gods and men.',
       powers: ['Lightning and the thunderbolt', 'Sovereignty over gods and mortals', 'Storm, rain and the open sky', 'Oaths, hospitality and justice', 'Shapeshifting'],
       symbols: ['Thunderbolt', 'Eagle', 'Oak', 'The aegis', 'Bull'],
@@ -37,9 +37,9 @@
       ]
     },
     {
-      id: 'poseidon', name: 'Poseidon', epithet: 'Earth-Shaker · Lord of the Sea',
+      id: 'poseidon', frame: { src: 'portrait', box: [0.27, 0.1, 0.8, 0.68] }, name: 'Poseidon', epithet: 'Earth-Shaker · Lord of the Sea',
       realm: 'greek', category: 'olympian', inTrials: true, trialJumpKey: 'poseidon',
-      portrait: S('poseidon'), portraitPos: 'center 25%', ribbonColor: '#3f9fc9',
+      portrait: P('poseidon'), portraitPos: 'center 18%', ribbonColor: '#3f9fc9',
       origins: 'Second-born son of Cronus, swallowed whole and vomited back to the light when Zeus freed his siblings. In the division of the cosmos he drew the sea. Greeks feared him as much as they honoured him, because the same hand that stilled the waves also split the ground beneath their cities.',
       powers: ['Seas, storms and shipwreck', 'Earthquakes', 'Horses', 'Springs and fresh water', 'Command of sea-monsters'],
       symbols: ['Trident', 'Horse', 'Bull', 'Dolphin', 'Pine and the sea-wave'],

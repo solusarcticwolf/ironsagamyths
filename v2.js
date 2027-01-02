@@ -12,7 +12,7 @@
   if (window.ISMV2) return;
 
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var mqMobile = window.matchMedia ? window.matchMedia('(max-width: 720px)') : { matches: false };
+  var mqMobile = window.matchMedia ? window.matchMedia('(max-width: 767px)') : { matches: false };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
@@ -641,7 +641,8 @@
     var c = placeCache[lore.key], t;
     if (c && c.fail) return false;
     if (c) { setLoreTier(c.tier || 0); return placeLoreNow2(); }
-    for (t = 0; t < LORE_TIERS.length; t++) {
+    // a realm may start a scene's card on a slimmer tier (V2CFG.loreTier[key]) so it sits clear of the art (Norse Thor / Loki)
+    for (t = (V2CFG.loreTier && V2CFG.loreTier[lore.key]) || 0; t < LORE_TIERS.length; t++) {
       setLoreTier(t);
       if (placeLoreNow2() && loreClear()) { placeCache[lore.key].tier = t; return true; }
       delete placeCache[lore.key];

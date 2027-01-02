@@ -70,7 +70,7 @@
   /* ---------- records, tiers and ranking ---------- */
   var recs = {};                                   // path → { f, st: 0 idle | 1 running | 2 done | 3 failed, got, q: null | 'fg' | 'bg', user }
   M.files.forEach(function (f) { recs[f[0]] = { f: f, st: 0, got: 0, q: null, user: false }; });
-  var mobileDevice = (window.innerWidth < 720) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  var mobileDevice = (window.innerWidth < 768) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   var isAsset = function (p) { return p.indexOf('assets/') === 0 || p.indexOf('grimoire/assets/') === 0; };
   var isVideo = function (p) { return p.indexOf('assets/video/') === 0; };
   var isMobileImg = function (p) { return p.indexOf('assets/mobile/') === 0; };

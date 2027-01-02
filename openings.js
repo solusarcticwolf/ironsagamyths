@@ -1,7 +1,7 @@
 /* =========================================================================
    IRON SAGA MYTHS — data-driven realm openings.   Classic script (no modules) — works from file://.
 
-   A realm's config (realms-data.js) names its opening:  opening: 'lightning' | 'ink' | later 'roots' | 'sand'.
+   A realm's config (realms-data.js) names its opening:  opening: 'lightning' | 'ink' | 'roots' | later 'sand'.
    app.js calls ISM_OPENINGS.play({...}) when a realm is entered (gate click, "Continue to <Realm>", Realm Switcher);
    new openings plug in with ISM_OPENINGS.register(name, handler) — app.js does not change.
 
@@ -162,7 +162,11 @@
 
     // ---- skip hint + input
     var hint = D.createElement('p'); hint.className = 'ism-open-skip'; hint.setAttribute('aria-hidden', 'true');
-    hint.innerHTML = 'Click or press <b>Esc</b> to skip';
+    hint.innerHTML = run.mobile ? 'Tap to skip' : 'Click or press <b>Esc</b> to skip';
+    try {   // the opening belongs to the realm being entered: the top bar must not keep saying the host page's realm
+      var rn = String(o.realm || o.id || info.realm || ''), cl = D.querySelector('.ism-realmsw__cur');
+      if (cl && rn) { rn = rn.charAt(0).toUpperCase() + rn.slice(1); cl.textContent = rn; var sb = D.querySelector('.ism-realmsw__btn'); if (sb) sb.setAttribute('aria-label', 'Switch realm — current: ' + rn); }
+    } catch (e) {}
     D.body.appendChild(hint); run.hint = hint;
     run.hintT = setTimeout(function () { hint.classList.add('is-on'); }, reduced ? 120 : 650);
     run.t0 = performance.now();
@@ -948,7 +952,7 @@
       var s0 = lerp(-ext * 0.9, ext * 0.9, rng()), ang = Math.atan2(ay, ax) + (rng() - 0.5) * 0.9, sp0 = (280 + rng() * 620) * unit;
       petals.push({
         sp: 0.78 + rng() * 0.95, x: cx + ax * s0, y: cy + ay * s0, v0x: Math.cos(ang) * sp0 + nx * (rng() - 0.3) * 240 * unit, v0y: Math.sin(ang) * sp0 + ny * (rng() - 0.3) * 240 * unit,
-        wx: (60 + rng() * 140) * unit, wy: (24 + rng() * 60) * unit, ph: rng() * TAU, fr: 1.6 + rng() * 2.4, amp: (16 + rng() * 34) * unit, size: (11 + rng() * 14) * unit,
+        wx: (60 + rng() * 140) * unit, wy: (24 + rng() * 60) * unit, ph: rng() * TAU, fr: 1.6 + rng() * 2.4, amp: (16 + rng() * 34) * unit, size: (5.5 + rng() * 7) * unit,
         rot: rng() * TAU, rv: (rng() - 0.5) * 4, flip: 1.5 + rng() * 3, col: rng() < 0.5 ? '255,190,204' : rng() < 0.6 ? '250,168,186' : '255,222,230'
       });
     }
@@ -960,9 +964,9 @@
       if (a < 0.01 || x < -60 || x > Wd + 60 || y < -60 || y > Hd + 60) return;
       var sz = p.size, fl = Math.cos(tau * p.flip + p.ph);
       fx.save(); fx.translate(x, y); fx.rotate(p.rot + p.rv * tau); fx.scale(1, 0.25 + 0.75 * Math.abs(fl));
-      fx.globalAlpha = a * 0.92; fx.fillStyle = 'rgb(' + p.col + ')';
+      fx.globalAlpha = a * 0.8; fx.fillStyle = 'rgb(' + p.col + ')';
       fx.beginPath(); fx.moveTo(0, -sz); fx.bezierCurveTo(sz * 0.95, -sz * 0.6, sz * 0.7, sz * 0.62, 0, sz); fx.bezierCurveTo(-sz * 0.7, sz * 0.62, -sz * 0.95, -sz * 0.6, 0, -sz); fx.fill();
-      fx.globalAlpha = a * 0.5; fx.strokeStyle = 'rgba(214,110,140,0.7)'; fx.lineWidth = Math.max(0.6, sz * 0.06); fx.beginPath(); fx.moveTo(0, -sz * 0.7); fx.lineTo(0, sz * 0.75); fx.stroke();
+      fx.globalAlpha = a * 0.55; fx.strokeStyle = 'rgba(176,84,112,0.75)'; fx.lineWidth = Math.max(0.6, sz * 0.06); fx.beginPath(); fx.moveTo(0, -sz * 0.7); fx.lineTo(0, sz * 0.75); fx.stroke();
       fx.restore();
     }
 
@@ -1064,6 +1068,342 @@
     }
     return { dur: DUR, build: build, draw: draw, dispose: function () { drops.length = 0; } };
   };
+
+  /* ============================================================ NORSE — Yggdrasil's roots tear the gate and drag you down (2D canvas; works from file://) */
+  register('roots', function (run) {
+    var Wd = run.W, Hd = run.H, mob = run.mobile, rng = rngFor(0x9d2a71), cx = Wd / 2, cy = Hd / 2, unit = clamp(Hd / 1080, 0.5, 1.4);
+    var DUR = 3.05, T_CRACK = 0.18, T_BURST = 0.62, T_DRAG = 1.55, T_FADE = 2.45;
+    var c2 = run.c2, fx = run.fx, dep = run.dep, land = run.land;
+    var Sx = { breath: 1, frost: 0, crack: 0, rupt: 0, grow: 0, flash: 0, drag: 0, fade: 1, dark: 0 };
+    var seed = 5.3;
+
+    // ---------- the plate: an ancient gate split by frost-covered roots, aurora beyond (procedural fallback when it has not loaded)
+    var plate = new Image(), plateOk = false;
+    plate.onload = function () { plateOk = true; };
+    plate.src = (Wd < Hd) ? 'assets/mobile/opening-norse-roots-mobile.webp' : 'assets/desktop/opening-norse-roots.webp';
+    function drawPlate(ctx, zoom, oy) {
+      if (plateOk && plate.naturalWidth) {
+        var iw = plate.naturalWidth, ih = plate.naturalHeight, k = Math.max(Wd / iw, Hd / ih) * zoom;
+        var dw = iw * k, dh = ih * k;
+        ctx.drawImage(plate, (Wd - dw) / 2, (Hd - dh) / 2 + oy, dw, dh);
+      } else {
+        var g = ctx.createRadialGradient(cx, cy * 0.7, 0, cx, cy * 0.7, Hd * 0.8);
+        g.addColorStop(0, '#5fb59a'); g.addColorStop(0.35, '#1d3a40'); g.addColorStop(1, '#05080b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+      }
+    }
+
+    // ---------- cracks: jagged lines radiating from the centre of the gate
+    var cracks = [], NC = mob ? 9 : 15, i, j;
+    for (i = 0; i < NC; i++) {
+      var ang = (i / NC) * TAU + (rng() - 0.5) * 0.4, len = Math.hypot(Wd, Hd) * (0.35 + rng() * 0.3), pts = [[cx, cy * 0.95]], a = ang, px = cx, py = cy * 0.95, st = len / 22;
+      for (j = 0; j < 22; j++) { a += (rng() - 0.5) * 0.7; px += Math.cos(a) * st; py += Math.sin(a) * st * 0.9; pts.push([px, py]); }
+      cracks.push({ pts: pts, w: (1.2 + rng() * 2.2) * unit, delay: rng() * 0.3 });
+    }
+
+    // ---------- roots: thick bark tendrils grow in from the lower edges toward the split, branching as they go
+    var roots = [];
+    function grow(x, y, a, len, w, delay, depth) {
+      var pts = [[x, y]], ws = [w], n = Math.max(10, Math.round(len / (18 * unit))), st = len / n, bend = (rng() - 0.5) * 0.09, px = x, py = y;
+      for (var k = 0; k < n; k++) {
+        a += bend + (rng() - 0.5) * 0.3; bend += (rng() - 0.5) * 0.03; bend = clamp(bend, -0.14, 0.14);
+        px += Math.cos(a) * st; py += Math.sin(a) * st; pts.push([px, py]); ws.push(w * (1 - 0.86 * (k + 1) / n));
+        if (depth > 0 && k > 3 && k < n - 3 && rng() < 0.13) grow(px, py, a + (rng() < 0.5 ? -1 : 1) * (0.5 + rng() * 0.6), len * (0.3 + rng() * 0.25), ws[k] * 0.62, delay + (k / n) * 0.55, depth - 1);
+      }
+      roots.push({ pts: pts, ws: ws, delay: delay, speed: 0.95, main: depth === 2 });
+    }
+    var NR = mob ? 6 : 10;
+    for (i = 0; i < NR; i++) {
+      var side = i % 5, sx, sy, sa;
+      if (side < 3) { sx = Wd * (0.08 + (i / NR) * 0.84 + (rng() - 0.5) * 0.06); sy = Hd * 1.04; sa = Math.atan2(cy * 0.85 - sy, cx + (sx - cx) * 0.25 - sx) + (rng() - 0.5) * 0.3; }
+      else if (side === 3) { sx = -Wd * 0.03; sy = Hd * (0.6 + rng() * 0.35); sa = -0.5 + (rng() - 0.5) * 0.5; }
+      else { sx = Wd * 1.03; sy = Hd * (0.6 + rng() * 0.35); sa = Math.PI + 0.5 + (rng() - 0.5) * 0.5; }
+      grow(sx, sy, sa, Hd * (0.55 + rng() * 0.4), (34 + rng() * 26) * unit, rng() * 0.22, 2);
+    }
+
+    // ---------- frost crystals creeping in from the edges + drifting snow
+    var crystals = [], NX = mob ? 40 : 90;
+    for (i = 0; i < NX; i++) {
+      var e = rng(), ex, ey;
+      if (e < 0.5) { ex = rng() * Wd; ey = rng() < 0.5 ? rng() * Hd * 0.12 : Hd - rng() * Hd * 0.12; } else { ey = rng() * Hd; ex = rng() < 0.5 ? rng() * Wd * 0.1 : Wd - rng() * Wd * 0.1; }
+      crystals.push({ x: ex, y: ey, r: (6 + rng() * 22) * unit, a: rng() * TAU, ph: rng() * 0.6, n: 3 + Math.floor(rng() * 3) });
+    }
+    var flakes = [], NF = mob ? 50 : 120;
+    for (i = 0; i < NF; i++) flakes.push({ x: rng() * Wd, y: rng() * Hd, v: (60 + rng() * 160) * unit, s: (0.8 + rng() * 2.2) * unit, ph: rng() * TAU, a: 0.3 + rng() * 0.6 });
+    var streaks = [], NS = mob ? 26 : 56;
+    for (i = 0; i < NS; i++) streaks.push({ x: rng() * Wd, y: rng() * Hd, len: (0.14 + rng() * 0.4) * Hd, v: (0.5 + rng() * 1.3), w: (0.8 + rng() * 2.2) * unit, g: rng() < 0.35 });
+
+    function crackEdgeR(th) { return (0.78 + (fbm(Math.cos(th) * 1.9 + 3, Math.sin(th) * 1.9 + 3, seed, 3) - 0.5) * 0.9); }
+    var RX = Wd / Hd > 1 ? 1 : 0.8;
+
+    function draw(t, dt) {
+      var pull = smooth(Sx.drag), off = -pull * Hd;
+      // tremble while the gate cracks, harder at the burst
+      var sh = t < T_DRAG ? (1.2 + 5 * smooth(range(t, T_CRACK, T_BURST)) * (1 - 0.6 * range(t, T_BURST, T_BURST + 0.9))) * unit : 0;
+      if (sh && !run.skipped && t > 0.1) run.shake(Math.sin(t * 121) * sh, Math.cos(t * 89) * sh * 0.7); else run.shake(0, 0);
+      c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1; c2.globalCompositeOperation = 'source-over';
+      c2.fillStyle = '#050608'; c2.fillRect(0, 0, Wd, Hd);
+      fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, Wd, Hd); fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1;
+
+      // ----- the stack (departing gate, then the ruptured plate), lifted off as the roots drag you down
+      c2.save();
+      c2.translate(0, off); c2.translate(cx, cy); c2.scale(1 + pull * 0.18, 1 + pull * 0.18); c2.translate(-cx, -cy);
+      c2.save(); c2.translate(cx, cy); c2.scale(Sx.breath, Sx.breath); c2.translate(-cx, -cy); c2.drawImage(dep, 0, 0); c2.restore();
+      if (Sx.rupt > 0.002) {
+        var R0 = Sx.rupt * Math.hypot(Wd, Hd) * 0.62, NP = 72, ccy = cy * 0.95, th, rr, X, Y;
+        c2.save(); c2.beginPath();
+        for (i = 0; i <= NP; i++) { th = (i / NP) * TAU; rr = R0 * crackEdgeR(th); X = cx + Math.cos(th) * rr * RX; Y = ccy + Math.sin(th) * rr; if (i) c2.lineTo(X, Y); else c2.moveTo(X, Y); }
+        c2.closePath(); c2.clip();
+        drawPlate(c2, 1.0 + 0.1 * Sx.rupt, 0);
+        c2.restore();
+        // the torn rim: green aurora glow under frost white
+        c2.lineJoin = 'round';
+        for (var pass = 0; pass < 2; pass++) {
+          c2.beginPath();
+          for (i = 0; i <= NP; i++) { th = (i / NP) * TAU; rr = R0 * crackEdgeR(th); X = cx + Math.cos(th) * rr * RX; Y = ccy + Math.sin(th) * rr; if (i) c2.lineTo(X, Y); else c2.moveTo(X, Y); }
+          c2.closePath();
+          c2.strokeStyle = pass ? 'rgba(225,245,255,' + (0.55 * (1 - Sx.rupt * 0.5)).toFixed(3) + ')' : 'rgba(110,240,180,' + (0.35 * (1 - Sx.rupt * 0.6)).toFixed(3) + ')';
+          c2.lineWidth = (pass ? 2 : 9) * unit; c2.stroke();
+        }
+      }
+      // cracks across the departing gate
+      if (Sx.crack > 0.003) {
+        c2.lineCap = 'round'; c2.lineJoin = 'round';
+        for (i = 0; i < cracks.length; i++) {
+          var ck = cracks[i], g = clamp((Sx.crack - ck.delay) / (1 - ck.delay), 0, 1); if (g <= 0) continue;
+          var nseg = Math.max(1, Math.floor(g * (ck.pts.length - 1)));
+          c2.beginPath(); c2.moveTo(ck.pts[0][0], ck.pts[0][1]); for (j = 1; j <= nseg; j++) c2.lineTo(ck.pts[j][0], ck.pts[j][1]);
+          c2.strokeStyle = 'rgba(110,240,180,' + (0.22 * (1 - Sx.rupt)).toFixed(3) + ')'; c2.lineWidth = ck.w * 4; c2.stroke();
+          c2.strokeStyle = 'rgba(8,10,12,' + (0.9 * (1 - Sx.rupt * 0.8)).toFixed(3) + ')'; c2.lineWidth = ck.w * 1.4; c2.stroke();
+          c2.strokeStyle = 'rgba(225,245,255,' + (0.7 * (1 - Sx.rupt)).toFixed(3) + ')'; c2.lineWidth = Math.max(0.7, ck.w * 0.4); c2.stroke();
+        }
+      }
+      c2.restore();
+
+      // ----- the new world, rising from below as the roots haul you down
+      if (pull > 0.001) {
+        c2.save();
+        var ly = Hd * (1 - pull), ls = 1 + (1 - pull) * 0.1;
+        c2.translate(0, ly); c2.translate(cx, cy); c2.scale(ls, ls); c2.translate(-cx, -cy);
+        c2.drawImage(land, 0, 0); c2.restore();
+        var sg = c2.createLinearGradient(0, ly - 70 * unit, 0, ly + 90 * unit);
+        sg.addColorStop(0, 'rgba(185,215,232,0)'); sg.addColorStop(0.45, 'rgba(185,225,240,' + (0.4 * (1 - pull)).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(110,240,180,0)');
+        c2.fillStyle = sg; c2.fillRect(0, ly - 70 * unit, Wd, 160 * unit);
+      }
+
+      // ----- fx: frost creeping in, roots bursting through, streaks, flash
+      var fa = Sx.fade;
+      fx.save(); fx.translate(0, off);
+      if (Sx.frost > 0.004) {
+        var fg = fx.createRadialGradient(cx, cy, Math.min(Wd, Hd) * 0.3, cx, cy, Math.hypot(cx, cy));
+        fg.addColorStop(0, 'rgba(185,215,232,0)'); fg.addColorStop(1, 'rgba(198,226,242,' + (0.45 * Sx.frost * fa).toFixed(3) + ')');
+        fx.fillStyle = fg; fx.fillRect(0, -Hd, Wd, Hd * 3);
+        fx.lineCap = 'round';
+        for (i = 0; i < crystals.length; i++) {
+          var cr = crystals[i], cg = clamp((Sx.frost - cr.ph) / 0.4, 0, 1) * fa; if (cg <= 0.01) continue;
+          fx.strokeStyle = 'rgba(225,244,255,' + (0.6 * cg).toFixed(3) + ')'; fx.lineWidth = Math.max(0.8, unit * 1.2);
+          fx.beginPath(); for (j = 0; j < cr.n; j++) { var aa = cr.a + (j / cr.n) * Math.PI; fx.moveTo(cr.x - Math.cos(aa) * cr.r * cg, cr.y - Math.sin(aa) * cr.r * cg); fx.lineTo(cr.x + Math.cos(aa) * cr.r * cg, cr.y + Math.sin(aa) * cr.r * cg); } fx.stroke();
+        }
+      }
+      if (Sx.grow > 0.002) {
+        fx.lineCap = 'round'; fx.lineJoin = 'round';
+        for (i = 0; i < roots.length; i++) {
+          var rt = roots[i], gg = clamp((Sx.grow * 1.35 - rt.delay) * rt.speed, 0, 1); if (gg <= 0) continue;
+          var ns = Math.max(1, Math.floor(gg * (rt.pts.length - 1)));
+          for (var pass2 = 0; pass2 < 3; pass2++) {
+            for (j = 1; j <= ns; j++) {
+              var p0 = rt.pts[j - 1], p1 = rt.pts[j], wv = rt.ws[j], dx = pass2 === 2 ? -wv * 0.22 : 0, dy = pass2 === 2 ? -wv * 0.18 : 0;
+              if (pass2 === 0) { fx.strokeStyle = 'rgba(3,5,6,0.95)'; fx.lineWidth = wv * 1.25 + 2 * unit; }
+              else if (pass2 === 1) { var sh2 = 22 + ((j * 7 + i * 13) % 16); fx.strokeStyle = 'rgb(' + sh2 + ',' + (sh2 + 3) + ',' + (sh2 + 6) + ')'; fx.lineWidth = wv; }
+              else { if (wv < 3 * unit) continue; fx.strokeStyle = 'rgba(205,228,242,' + (0.34 * fa).toFixed(3) + ')'; fx.lineWidth = Math.max(1, wv * 0.16); }
+              fx.beginPath(); fx.moveTo(p0[0] + dx, p0[1] + dy); fx.lineTo(p1[0] + dx, p1[1] + dy); fx.stroke();
+            }
+          }
+          if (gg < 0.999 && rt.main) {                    // a cold green glow on the tip that is still growing
+            var tp = rt.pts[ns]; fx.globalCompositeOperation = 'lighter';
+            var tg = fx.createRadialGradient(tp[0], tp[1], 0, tp[0], tp[1], 34 * unit); tg.addColorStop(0, 'rgba(140,255,205,0.3)'); tg.addColorStop(1, 'rgba(110,240,180,0)');
+            fx.fillStyle = tg; fx.fillRect(tp[0] - 34 * unit, tp[1] - 34 * unit, 68 * unit, 68 * unit); fx.globalCompositeOperation = 'source-over';
+          }
+        }
+      }
+      fx.restore();
+      // snow, always moving, and vertical root-and-frost streaks during the drag
+      fx.fillStyle = 'rgb(225,240,252)';
+      for (i = 0; i < flakes.length; i++) {
+        var fl = flakes[i]; fl.y += fl.v * dt * (1 + pull * 9); fl.x += Math.sin(t * 1.5 + fl.ph) * 8 * dt * unit; if (fl.y > Hd) { fl.y = -4; fl.x = rng() * Wd; }
+        fx.globalAlpha = fl.a * 0.7 * Sx.fade * clamp(t / 0.5, 0, 1); fx.beginPath(); fx.arc(fl.x, fl.y, fl.s, 0, TAU); fx.fill();
+      }
+      fx.globalAlpha = 1;
+      if (Sx.drag > 0.01) {
+        var sa = Math.sin(Math.PI * clamp(Sx.drag, 0, 1)) * Sx.fade;
+        for (i = 0; i < streaks.length; i++) {
+          var st2 = streaks[i], yy = ((st2.y - Sx.drag * Hd * 2.2 * st2.v) % (Hd * 1.3) + Hd * 1.3) % (Hd * 1.3) - Hd * 0.15;
+          var lg = fx.createLinearGradient(0, yy, 0, yy + st2.len);
+          lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(0.5, st2.g ? 'rgba(140,255,205,' + (0.4 * sa).toFixed(3) + ')' : 'rgba(205,228,242,' + (0.42 * sa).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+          fx.fillStyle = lg; fx.fillRect(st2.x, yy, st2.w, st2.len);
+        }
+      }
+      if (Sx.flash > 0.004) {                            // aurora flash as the gate gives way (capped: never a whiteout)
+        var fl2 = fx.createRadialGradient(cx, cy * 0.8, 0, cx, cy * 0.8, Hd * 0.9);
+        fl2.addColorStop(0, 'rgba(190,255,225,' + (0.5 * Sx.flash).toFixed(3) + ')'); fl2.addColorStop(0.5, 'rgba(110,240,180,' + (0.16 * Sx.flash).toFixed(3) + ')'); fl2.addColorStop(1, 'rgba(110,240,180,0)');
+        fx.globalCompositeOperation = 'lighter'; fx.fillStyle = fl2; fx.fillRect(0, 0, Wd, Hd); fx.globalCompositeOperation = 'source-over';
+      }
+      if (Sx.dark > 0.003) {
+        var vg = fx.createRadialGradient(cx, cy, Math.min(Wd, Hd) * 0.3, cx, cy, Math.hypot(cx, cy));
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,4,6,' + Sx.dark.toFixed(3) + ')'); fx.fillStyle = vg; fx.fillRect(0, 0, Wd, Hd);
+      }
+    }
+
+    function build(tl) {
+      tl.fromTo(Sx, { breath: 1 }, { breath: 1.02, duration: T_BURST, ease: 'sine.inOut' }, 0);
+      tl.fromTo(Sx, { frost: 0 }, { frost: 1, duration: 1.0, ease: 'power1.out' }, 0.02);
+      tl.fromTo(Sx, { dark: 0 }, { dark: 0.55, duration: 0.5, ease: 'power2.out' }, 0.02);
+      tl.to(Sx, { dark: 0, duration: 0.9, ease: 'power1.inOut' }, 0.8);
+      tl.fromTo(Sx, { crack: 0 }, { crack: 1, duration: T_BURST - T_CRACK, ease: 'power1.in' }, T_CRACK);
+      tl.fromTo(Sx, { rupt: 0 }, { rupt: 1, duration: 1.05, ease: 'power3.out' }, T_BURST);
+      tl.fromTo(Sx, { grow: 0 }, { grow: 1, duration: 1.35, ease: 'power2.out' }, T_BURST - 0.08);
+      tl.fromTo(Sx, { flash: 0 }, { flash: 1, duration: 0.14, ease: 'power2.out' }, T_BURST);
+      tl.to(Sx, { flash: 0, duration: 0.7, ease: 'power1.in' }, T_BURST + 0.14);
+      tl.fromTo(Sx, { drag: 0 }, { drag: 1, duration: 1.3, ease: 'power2.inOut' }, T_DRAG);
+      tl.to(Sx, { fade: 0, duration: DUR - T_FADE - 0.02, ease: 'power1.inOut' }, T_FADE);
+      tl.call(function () { run.sfx('stone'); }, null, T_CRACK);
+      tl.call(function () { run.impact(); run.sfx('thunder'); }, null, T_BURST);
+      tl.call(function () { run.sfx('whoosh'); run.reveal(); }, null, T_DRAG);
+    }
+    return { dur: DUR, build: build, draw: draw, dispose: function () { roots.length = 0; cracks.length = 0; crystals.length = 0; plate.onload = null; } };
+  });
+
+  /* ============================================================ EGYPTIAN — the gate turns to sand and collapses away into the Sphinx at night (2D canvas; works from file://) */
+  register('sand', function (run) {
+    var Wd = run.W, Hd = run.H, mob = run.mobile, rng = rngFor(0x5a4d11), cx = Wd / 2, cy = Hd / 2, unit = clamp(Hd / 1080, 0.5, 1.4);
+    var DUR = 3.7, T_COL = 0.16, T_POUR1 = 2.2, T_REV0 = 1.55, T_REV1 = 3.1, T_LAND = 2.9;
+    var c2 = run.c2, fx = run.fx, dep = run.dep, land = run.land;
+    var Sx = { tremble: 0, push: 0, rev: 0, land: 0, fade: 1, glow: 0 };
+    var i, j;
+
+    // ---------- plates: collapse (start) and reveal (end); lapis-night fallback until they load
+    function loadPlate(a, b) { var o = { im: new Image(), ok: false }; o.im.onload = function () { o.ok = true; }; o.im.src = (Wd < Hd) ? b : a; return o; }
+    var pCol = loadPlate('assets/desktop/opening-egypt-sand-collapse.webp', 'assets/mobile/opening-egypt-sand-collapse-mobile.webp');
+    var pRev = loadPlate('assets/desktop/opening-egypt-sand-reveal.webp', 'assets/mobile/opening-egypt-sand-reveal-mobile.webp');
+    function drawPlate(ctx, p, zoom, oy) {
+      if (p.ok && p.im.naturalWidth) {
+        var iw = p.im.naturalWidth, ih = p.im.naturalHeight, k = Math.max(Wd / iw, Hd / ih) * zoom, dw = iw * k, dh = ih * k;
+        ctx.drawImage(p.im, (Wd - dw) / 2, (Hd - dh) / 2 + oy, dw, dh);
+      } else {
+        var g = ctx.createLinearGradient(0, 0, 0, Hd); g.addColorStop(0, '#0a1233'); g.addColorStop(0.7, '#1a2350'); g.addColorStop(1, '#4a3420');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, Hd);
+      }
+    }
+
+    // ---------- pre-rendered sprites: sand grains (3 tones x 3 sizes) and a torch-amber glow
+    var SP = [], tones = ['255,180,90', '232,196,130', '255,214,150'], sz = [2.2, 3.6, 5.5];
+    for (i = 0; i < 9; i++) {
+      var sr = Math.max(1.5, sz[i % 3] * Math.min(unit, 1) * (mob ? 0.8 : 1)), cv = mkCanvas(Math.ceil(sr * 4), Math.ceil(sr * 4)), cg = cv.getContext('2d');
+      var gr = cg.createRadialGradient(sr * 2, sr * 2, 0, sr * 2, sr * 2, sr * 2);
+      gr.addColorStop(0, 'rgba(' + tones[(i / 3) | 0] + ',1)'); gr.addColorStop(0.5, 'rgba(' + tones[(i / 3) | 0] + ',0.9)'); gr.addColorStop(1, 'rgba(' + tones[(i / 3) | 0] + ',0)');
+      cg.fillStyle = gr; cg.fillRect(0, 0, sr * 4, sr * 4); SP.push(cv);
+    }
+    var GL = mkCanvas(128, 128), gg = GL.getContext('2d'), glg = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glg.addColorStop(0, 'rgba(255,170,70,0.55)'); glg.addColorStop(0.4, 'rgba(255,140,50,0.18)'); glg.addColorStop(1, 'rgba(255,120,40,0)'); gg.fillStyle = glg; gg.fillRect(0, 0, 128, 128);
+
+    // ---------- crumbling gate: vertical strips that slide down and away (staggered, noisy)
+    var NSTR = mob ? 44 : 84, sw = Wd / NSTR, sDelay = new Float32Array(NSTR), sDur = new Float32Array(NSTR);
+    for (i = 0; i < NSTR; i++) { sDelay[i] = clamp(fbm(i * (mob ? 0.11 : 0.06), 1.7, 3.1, 2) * 0.9 - 0.1 + (rng() - 0.5) * 0.07, 0, 0.5); sDur[i] = 1.0 + rng() * 0.2; }
+    var sFall = new Float32Array(NSTR);
+
+    // ---------- particle pool (typed arrays, no per-frame allocation)
+    var NP = mob ? 450 : 900, px = new Float32Array(NP), py = new Float32Array(NP), pvx = new Float32Array(NP), pvy = new Float32Array(NP),
+      pl = new Float32Array(NP), pmax = new Float32Array(NP), pg = new Float32Array(NP), pk = new Uint8Array(NP), pw = new Float32Array(NP), pph = new Float32Array(NP);
+    var ptr = 0, acc = 0;
+    function emit(x, y, vx, vy, life, kind, grav) {
+      var n = NP, s = ptr;
+      while (n-- > 0) { if (pl[s] <= 0) break; s = (s + 1) % NP; }
+      if (pl[s] > 0) s = ptr;                        // pool full: recycle the oldest-ish slot
+      ptr = (s + 1) % NP;
+      px[s] = x; py[s] = y; pvx[s] = vx; pvy[s] = vy; pl[s] = life; pmax[s] = life; pg[s] = grav; pk[s] = kind; pw[s] = Math.random(); pph[s] = Math.random() * TAU;
+    }
+    var glowT = 0;
+
+    function draw(t, dt) {
+      var tr = Sx.tremble * unit;
+      if (tr > 0.05 && !run.skipped) run.shake(Math.sin(t * 97) * tr * 2.2, Math.cos(t * 71) * tr * 1.4); else run.shake(0, 0);
+      c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1; c2.globalCompositeOperation = 'source-over';
+      c2.fillStyle = '#070b1a'; c2.fillRect(0, 0, Wd, Hd);
+      fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, Wd, Hd); fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = 1;
+
+      var push = Sx.push, rev = Sx.rev, lnd = Sx.land;
+      // ----- layer 1: the collapse plate (crumbling arches, Sphinx showing through), slow push-in
+      var allDown = t > T_COL + 1.9;
+      if (lnd < 0.999) {
+        drawPlate(c2, pCol, 1 + 0.05 * push, 0);
+        // ----- the departing gate slides down in strips, fading as it turns to sand
+        if (!allDown) {
+          for (i = 0; i < NSTR; i++) {
+            var u = clamp((t - T_COL - sDelay[i]) / sDur[i], 0, 1), f = Math.pow(u, 2.1) * Hd * 1.08; sFall[i] = f;
+            if (u >= 1) continue;
+            var x0 = Math.floor(i * sw), w1 = Math.ceil(sw) + 1, jit = u > 0 ? Math.sin(i * 12.9898 + t * 40) * 1.6 * unit * (1 - u) : 0;
+            c2.globalAlpha = 1 - smooth(range(u, 0.35, 1));
+            c2.drawImage(dep, x0, 0, w1, Hd, x0 + jit, f, w1, Hd);
+          }
+          c2.globalAlpha = 1;
+        }
+      }
+      // ----- layer 2: the reveal plate crossfades in, pushing in; layer 3: the landing frame settles it
+      if (rev > 0.002 && lnd < 0.999) { c2.globalAlpha = rev; drawPlate(c2, pRev, 1.1 - 0.05 * rev + 0.02 * (1 - lnd), 0); c2.globalAlpha = 1; }
+      if (lnd > 0.002) { c2.globalAlpha = lnd; c2.drawImage(land, 0, 0); c2.globalAlpha = 1; }
+
+      // ----- night: lapis vignette; torch amber glow pulsing at the flanks
+      var fa = Sx.fade;
+      var vg = fx.createRadialGradient(cx, cy, Math.min(Wd, Hd) * 0.35, cx, cy, Math.hypot(cx, cy));
+      vg.addColorStop(0, 'rgba(8,12,34,0)'); vg.addColorStop(1, 'rgba(8,12,34,' + (0.42 * fa).toFixed(3) + ')'); fx.fillStyle = vg; fx.fillRect(0, 0, Wd, Hd);
+      glowT += dt;
+      var gl = Sx.glow * fa * (0.85 + 0.15 * Math.sin(glowT * 9)), gs = Hd * 0.7;
+      if (gl > 0.01) {
+        fx.globalCompositeOperation = 'lighter'; fx.globalAlpha = gl * 0.55;
+        fx.drawImage(GL, Wd * 0.12 - gs / 2, Hd * 0.58 - gs / 2, gs, gs); fx.drawImage(GL, Wd * 0.88 - gs / 2, Hd * 0.58 - gs / 2, gs, gs);
+        fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+      }
+
+      // ----- sand: a dense cascade pouring off the falling strips, then wind-blown grains
+      if (dt > 0 && !run.skipped) {
+        var pour = range(t, T_COL, T_COL + 0.3) * (1 - range(t, T_POUR1 - 0.5, T_POUR1 + 0.4)), wind = range(t, T_COL + 0.9, T_COL + 1.5) * (1 - range(t, T_LAND + 0.3, DUR));
+        acc += dt * (pour * (mob ? 330 : 640) + wind * (mob ? 70 : 150));
+        var nE = Math.min(40, acc | 0); acc -= nE;
+        for (j = 0; j < nE; j++) {
+          if (Math.random() * (pour * 4 + wind) < pour * 4 && pour > 0.02) {       // pour: from the leading edge of a strip that is falling
+            var si = (Math.random() * NSTR) | 0, ey = sFall[si];
+            if (ey > 0 && ey < Hd) emit(si * sw + Math.random() * sw, ey + Math.random() * 20 * unit, (Math.random() - 0.4) * 46 * unit, (120 + Math.random() * 380) * unit, 1.0 + Math.random() * 1.2, 0, (520 + Math.random() * 420) * unit);
+            else emit(Math.random() * Wd, Math.random() * Hd * 0.3, (Math.random() - 0.4) * 60 * unit, (160 + Math.random() * 300) * unit, 0.9 + Math.random(), 0, 620 * unit);
+          } else if (wind > 0.02) emit(-10, Hd * (0.25 + Math.random() * 0.7), (300 + Math.random() * 620) * unit, (Math.random() - 0.6) * 90 * unit, 1.4 + Math.random() * 1.6, 1, 0);
+        }
+      }
+      for (i = 0; i < NP; i++) {
+        var L = pl[i]; if (L <= 0) continue;
+        L -= dt; pl[i] = L; if (L <= 0) continue;
+        pvy[i] += pg[i] * dt; px[i] += pvx[i] * dt; py[i] += pvy[i] * dt;
+        if (pk[i] === 1) { pvx[i] *= (1 - 0.15 * dt); py[i] += Math.sin(t * 2.6 + pph[i]) * 22 * dt * unit; }
+        else px[i] += Math.sin(t * 3 + pph[i]) * 14 * dt * unit;
+        var q = L / pmax[i], al = Math.min(1, q * 2.2) * Math.min(1, (pmax[i] - L) * 9) * fa * (pk[i] ? 0.8 : 0.95);
+        if (px[i] > Wd + 20 || py[i] > Hd + 20) { pl[i] = 0; continue; }
+        var spr = SP[((pw[i] * 3) | 0) * 3 + (pk[i] ? 0 : 1 + ((pw[i] * 7) | 0) % 2)] || SP[0], ss = spr.width * (0.7 + pw[i] * 0.6);
+        fx.globalAlpha = al; fx.drawImage(spr, px[i] - ss / 2, py[i] - ss / 2, ss, ss);
+      }
+      fx.globalAlpha = 1;
+    }
+
+    function build(tl) {
+      tl.fromTo(Sx, { tremble: 0 }, { tremble: 1, duration: 0.5, ease: 'power2.in' }, 0);
+      tl.to(Sx, { tremble: 0, duration: 1.3, ease: 'power1.out' }, 0.5);
+      tl.fromTo(Sx, { push: 0 }, { push: 1, duration: DUR, ease: 'sine.inOut' }, 0);
+      tl.fromTo(Sx, { glow: 0 }, { glow: 1, duration: 0.9, ease: 'power1.out' }, 0.1);
+      tl.fromTo(Sx, { rev: 0 }, { rev: 1, duration: T_REV1 - T_REV0, ease: 'power1.inOut' }, T_REV0);
+      tl.fromTo(Sx, { land: 0 }, { land: 1, duration: DUR - T_LAND - 0.02, ease: 'power1.inOut' }, T_LAND);
+      tl.to(Sx, { fade: 0, duration: DUR - T_LAND - 0.1, ease: 'power1.in' }, T_LAND);
+      tl.call(function () { run.impact(); run.sfx('stone'); }, null, T_COL);
+      tl.call(function () { run.sfx('whoosh'); run.reveal(); }, null, T_REV0);
+    }
+    return { dur: DUR, build: build, draw: draw, dispose: function () { pCol.im.onload = null; pRev.im.onload = null; } };
+  });
 
   /* ============================================================ reduced motion: a short crossfade, nothing else */
   reg.__fade = function (run) {

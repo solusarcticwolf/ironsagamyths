@@ -65,10 +65,10 @@
       ]
     },
     {
-      id: 'jp-amaterasu', frame: { box: [0.4, 0.2, 0.92, 0.62] }, name: 'Amaterasu', epithet: 'Amaterasu-Ōmikami · She Who Shines in Heaven',
+      id: 'jp-amaterasu', frame: { src: 'portrait', box: [0.3, 0.15, 0.72, 0.55] }, name: 'Amaterasu', epithet: 'Amaterasu-Ōmikami · She Who Shines in Heaven',
       cultureLabel: 'Japanese',
       realm: 'japanese', category: 'kami', inTrials: true, trialJumpKey: 'jp-amaterasu',
-      portrait: P('jp-amaterasu'), portraitPos: 'center 25%', ribbonColor: '#e0a93a',
+      portrait: P('jp-amaterasu'), portraitPos: 'center 18%', ribbonColor: '#e0a93a',
       origins: 'Born from Izanagi’s left eye when he washed in the river, Amaterasu was given Takamagahara, the High Plain of Heaven, to rule. She is the sun and the chief kami of Shinto. The imperial house traces its line to her through her grandson Ninigi, and her principal shrine stands at Ise, in Mie Prefecture.',
       powers: ['Sunlight and the turning of day', 'Sovereignty over Takamagahara', 'Divine authority of the imperial line', 'Weaving and rice cultivation', 'Guardian of the Three Imperial Regalia'],
       symbols: ['Yata no Kagami, the sacred mirror', 'The sun disk', 'Yasakani no Magatama, curved jewels', 'Kusanagi sword', 'Rice and the loom'],
@@ -149,10 +149,10 @@
       ]
     },
     {
-      id: 'jp-tsukuyomi', name: 'Tsukuyomi', epithet: 'Tsukuyomi-no-Mikoto · The Moon Who Turned from the Sun',
+      id: 'jp-tsukuyomi', frame: { src: 'portrait', box: [0.22, 0.08, 0.78, 0.6] }, name: 'Tsukuyomi', epithet: 'Tsukuyomi-no-Mikoto · The Moon Who Turned from the Sun',
       cultureLabel: 'Japanese',
       realm: 'japanese', category: 'kami', inTrials: true, trialJumpKey: 'jp-tsukuyomi',
-      portrait: P('jp-tsukuyomi'), portraitPos: 'center 25%', ribbonColor: '#8fb4d6',
+      portrait: P('jp-tsukuyomi'), portraitPos: 'center 18%', ribbonColor: '#8fb4d6',
       origins: 'Born from Izanagi’s right eye as he washed in the river, Tsukuyomi was given the realm of night. The Kojiki hardly says anything else about him. The Nihon Shoki adds the one famous tale, the killing of the food goddess Ukemochi, which explains why the sun and moon never meet in the sky.',
       powers: ['Moonlight and the night', 'Marking months and time', 'Rule of the night realm', 'Swift and deadly anger', 'Origins of grain from a corpse'],
       symbols: ['The moon', 'Night sky', 'The right eye of Izanagi', 'Ukemochi’s grains', 'Silkworms'],

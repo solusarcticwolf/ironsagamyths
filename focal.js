@@ -34,7 +34,7 @@
   'use strict';
   var D = window.ISM_FOCAL_DATA || { images: {}, scenes: {} };
   var PORTRAIT = 0.85;
-  var DEF_BAND = [0.36, 0.63];
+  var DEF_BAND = [0.12, 0.6];
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function range(v, a, b) { return clamp((v - a) / (b - a || 1), 0, 1); }

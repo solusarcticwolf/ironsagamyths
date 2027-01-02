@@ -928,6 +928,7 @@
       }
     }
     var xf = frame ? drawPlanned(c, frame, frame2, fa, scenePlan(ci, t, imgW(frame), imgH(frame), W, H, scale, ox, oy), W, H) : drawFallbackStill(c, ci, W, H, scale, t);
+    if (xf && c === ctx && drawnInfo[ch.key]) { var bq = chBox(ch, t); drawnInfo[ch.key].xf = [xf.x / W, xf.y / H, xf.dw / W, xf.dh / H]; drawnInfo[ch.key].box = bq ? [bq.x0, bq.y0, bq.x1, bq.y1] : null; }   // QA: where the subject box landed (fractions of the viewport)
     if (ch.key === 'hecate' && xf) {
       drawCrossroadsGlow(c, W, H, now, t, xf);
     }
@@ -1086,7 +1087,7 @@
     c.fillStyle = 'rgba(5,5,7,' + (0.38 * e).toFixed(3) + ')';
     c.fillRect(0, 0, W, H);
     portalMed = null;
-    if (pull >= 1) return;
+    if (pull >= PULL_DONE) return;   // (not === 1: the scroll position is whole pixels, so the pull can stop a hair short of 1 and the hub would never hand over)
 
     // the throne shrinks into the Hades medallion
     var hadesFrame = nearestFrame(HUB, Math.round(chapterFrame(CI_LAST, p) * (FRAMES - 1)));   // 240 frames: the nearest is already sub-pixel smooth
@@ -1522,7 +1523,10 @@
     gold: [240, 205, 130], teal: [90, 240, 210], pale: [200, 210, 220], ash: [150, 150, 155], storm: [190, 215, 255],
     snow: [232, 242, 255],
     // Japanese realm
-    petal: [246, 196, 204], kami: [255, 232, 168], vermil: [214, 70, 48], moon: [176, 198, 255], fox: [255, 168, 96], spirit: [160, 190, 230], maple: [226, 96, 56]
+    aurora: [110, 240, 180], frost: [185, 215, 232], violet: [140, 123, 224],
+    petal: [246, 196, 204], kami: [255, 232, 168], vermil: [214, 70, 48], moon: [176, 198, 255], fox: [255, 168, 96], spirit: [160, 190, 230], maple: [226, 96, 56],
+    // Egyptian realm
+    sand: [232, 196, 130], lapis: [90, 140, 220]
   };
   var spriteCache = {};
   function sprite(key) {
@@ -1549,7 +1553,7 @@
     return s;
   })();
 
-  var MOBILE = window.innerWidth < 720;
+  var MOBILE = window.innerWidth < 768;
   var CAP = RM ? 50 : (MOBILE ? 120 : 240);
   var particles = [];
   var PTYPES = ['ember', 'ash', 'mote', 'mist', 'snow', 'petal'];
@@ -2307,7 +2311,7 @@
   function chapterLocal(ci, p) { return (p - BOUNDS[ci]) / (BOUNDS[ci + 1] - BOUNDS[ci]); }
   /* The finale web draws itself on a clock once the camera pull-back is done (not scrubbed by scroll).
    * fin.t runs 0..1 over FIN_DUR; any input, a jump to the finale, or reduced motion finishes it at once. */
-  var FIN_DUR = 4800;
+  var FIN_DUR = 4800, PULL_DONE = 0.9985;
   var fin = { state: RM ? 'done' : 'idle', t: RM ? 1 : 0, start: 0 };
   function finishFinale() {
     fin.state = 'done'; fin.t = 1; needsRender = true;
@@ -2919,8 +2923,7 @@
   var webRect = { left: 0, top: 0, width: 1, height: 1 };
   var WDPR = 1, webCanvasAllocated = false;
   var webPtr = { x: 0, y: 0, tx: 0, ty: 0 };
-  var webHover = null;
-  var GOLD = WEB.gold, GOLD_HI = WEB.goldHi, CRIM = WEB.crim, CRIM_HI = WEB.crimHi;
+    var GOLD = WEB.gold, GOLD_HI = WEB.goldHi, CRIM = WEB.crim, CRIM_HI = WEB.crimHi;
 
   function makeGlow(rgb) {
     var c = document.createElement('canvas'); c.width = c.height = 96;
@@ -2941,21 +2944,24 @@
     el.className = 'wnode';
     el.setAttribute('data-node', n.id);
     var toGrim = WEB.nodeOpens === 'grimoire';
-    el.setAttribute('data-cursor', toGrim ? 'Open' : 'Return');
+    // no cursor label here: the filled 'Trace' disc used to cover the portrait under the pointer (click / tap reveals the ties)
     var label = n.ch === 'hades' ? 'the Throne of Hades' : CHAPTERS[n.ci].name;
-    el.setAttribute('aria-label', toGrim ? n.name + ', ' + n.sub + ' — ' + (RLM.finale && RLM.finale.nodeAction || 'open their Grimoire entry') : n.name + ', ' + n.sub + ' — return to ' + label);
+    el.setAttribute('aria-label', n.name + ', ' + n.sub + ' \u2014 reveal their ties; press Enter to ' + (toGrim ? (RLM.finale && RLM.finale.nodeAction || 'open their Grimoire entry') : 'return to ' + label));
     el.innerHTML = '<span class="wnode__halo" aria-hidden="true"></span>' +
       '<span class="wnode__face" aria-hidden="true"></span>' +
       '<span class="wnode__label" aria-hidden="true"><b>' + n.name + '</b><small>' + n.sub + '</small></span>';
-    el.addEventListener('mouseenter', function () { webHover = n.id; });
-    el.addEventListener('mouseleave', function () { if (webHover === n.id) webHover = null; });
-    el.addEventListener('focus', function () { webHover = n.id; });
-    el.addEventListener('blur', function () { if (webHover === n.id) webHover = null; });
-    el.addEventListener('click', function () {
-      audio.unlockSfx(); audio.choice(1.2);
+    // Selection model: hover (mouse / pen) > keyboard focus > tap / click pin. Touch never sets hover, and the compatibility
+    // mouseenter / mouseleave / blur events that follow a tap therefore cannot clear a tapped selection.
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType === 'touch') return; clearTimeout(webHoverT); webHoverId = n.id; });
+    el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'touch') return; clearTimeout(webHoverT); webHoverT = setTimeout(function () { if (webHoverId === n.id) webHoverId = null; }, 120); });
+    el.addEventListener('focus', function () { if (el.matches && el.matches(':focus-visible')) webFocusId = n.id; });
+    el.addEventListener('blur', function () {
+      setTimeout(function () { var a = document.activeElement; if (a === webActEl || (a && a.classList && a.classList.contains('wnode'))) return; if (webFocusId === n.id) webFocusId = null; }, 0);
+    });
+    el.addEventListener('click', function (e) {
+      if (e.detail === 0) { webActivate(n.id); return; }     // Enter / Space on a focused figure: the preserved action
       n.pluck = 1;
-      if (toGrim && window.ISMGrimoire && ISMGrimoire.openEntry) ISMGrimoire.openEntry(n.entry || n.id);   // Japanese: a node opens that figure's Grimoire entry
-      else smokeJump(JUMPS[n.ci]);
+      webPinId = webPinId === n.id ? null : n.id;            // tap / click: reveal (another figure switches, the same one clears)
     });
     webNodesEl.appendChild(el);
     n.el = el;
@@ -3014,7 +3020,7 @@
     if (!hd || !finaleEl || !webEl) return;
     var cl = finaleEl.classList, T = ['fin-t1', 'fin-t2', 'fin-t3', 'fin-t4'], i;
     T.forEach(function (t) { cl.remove(t); });
-    var mob = window.matchMedia('(max-width: 720px)').matches;
+    var mob = window.matchMedia('(max-width: 767px)').matches;
     function fits() {
       var wr = webEl.getBoundingClientRect();
       if (mob) return wr.height >= Math.min(300, VH * 0.36);
@@ -3026,7 +3032,7 @@
    * pairs apart and keeps them inside B. Used once for the layout and every frame for the riding / turning web. */
   var rxA = [0, 0, 0, 0], rxB = [0, 0, 0, 0];
   function faceBox(o, out) { out[0] = o.x - o.r; out[1] = o.y - o.r; out[2] = o.x + o.r; out[3] = o.y + o.r; return out; }
-  function plateBox(o, out) { out[0] = o.x - o.lw / 2 - 2; out[1] = o.y + o.r + 1; out[2] = o.x + o.lw / 2 + 2; out[3] = o.y + o.r + o.lh + 3; return out; }
+  function plateBox(o, out) { out[0] = o.x - o.lw / 2 - 2; out[1] = o.y + o.r + (o.pg || 1); out[2] = o.x + o.lw / 2 + 2; out[3] = o.y + o.r + (o.pg || 1) + o.lh + 2; return out; }
   function sepBoxes(a, ra, b, rb, gap, k, B) {
     var ox = Math.min(ra[2], rb[2]) - Math.max(ra[0], rb[0]) + gap, oy = Math.min(ra[3], rb[3]) - Math.max(ra[1], rb[1]) + gap;
     if (ox <= 0 || oy <= 0) return;
@@ -3035,7 +3041,7 @@
     var vert = oy <= ox;
     if (B && vert) {   // vertical way out blocked by the top / bottom edge: go sideways instead
       var ya = a.y - sy * oy / 2, yb = b.y + sy * oy / 2;
-      if (ya < B.t + a.r || yb < B.t + b.r || ya > B.b - a.r - (a.lw ? a.lh + 4 : 0) || yb > B.b - b.r - (b.lw ? b.lh + 4 : 0)) vert = false;
+      if (ya < B.t + a.r || yb < B.t + b.r || ya > B.b - a.r - (a.lw ? a.lh + (a.pg || 1) + 3 : 0) || yb > B.b - b.r - (b.lw ? b.lh + (b.pg || 1) + 3 : 0)) vert = false;
     }
     if (!vert) { a.x -= sx * ox / 2; b.x += sx * ox / 2; }
     else { a.y -= sy * oy / 2; b.y += sy * oy / 2; }
@@ -3057,7 +3063,7 @@
         a = it[i]; if (!a.on) continue;
         hx = Math.max(a.r, a.lw / 2 + 2);
         a.x = Math.max(B.l + hx, Math.min(B.r - hx, a.x));
-        lo = B.t + a.r; hi = B.b - a.r - (a.lw ? a.lh + 4 : 0);
+        lo = B.t + a.r; hi = B.b - a.r - (a.lw ? a.lh + (a.pg || 1) + 3 : 0);
         a.y = Math.max(lo, Math.min(hi, a.y));
       }
       if (B.obs) for (i = 0; i < n; i++) {
@@ -3070,7 +3076,7 @@
         }
         hx = Math.max(a.r, a.lw / 2 + 2);
         a.x = Math.max(B.l + hx, Math.min(B.r - hx, a.x));
-        a.y = Math.max(B.t + a.r, Math.min(B.b - a.r - (a.lw ? a.lh + 4 : 0), a.y));
+        a.y = Math.max(B.t + a.r, Math.min(B.b - a.r - (a.lw ? a.lh + (a.pg || 1) + 3 : 0), a.y));
       }
     }
   }
@@ -3081,7 +3087,6 @@
     if (ox < oy) a.x += (ra[0] + ra[2]) / 2 < (ob[0] + ob[2]) / 2 ? -ox : ox;
     else a.y += (ra[1] + ra[3]) / 2 < (ob[1] + ob[3]) / 2 ? -oy : oy;
   }
-  var webRelax = [];
   function relaxedClear(it, gap) {
     var i, j, a, b;
     for (i = 0; i < it.length; i++) {
@@ -3096,106 +3101,437 @@
     }
     return true;
   }
-  function relaxWebNodes() {
-    var i, n, it, sc, f, tries = [1, 0.88, 0.76, 0.66];
-    var B = { l: webRect.left, t: webRect.top, r: webRect.left + webRect.width, b: webRect.top + webRect.height, obs: roRect ? [[roRect.left - 6, roRect.top - 6, roRect.right + 6, roRect.bottom + 6]] : null };
-    for (var k = 0; k < tries.length; k++) {
-      f = tries[k];
-      for (i = 0; i < WEB_NODES.length; i++) {
-        n = WEB_NODES[i]; sc = (n._sc || 1) * f;
-        it = webRelax[i] || (webRelax[i] = { x: 0, y: 0, r: 0, lw: 0, lh: 0, on: false });
-        it.x = n.sx; it.y = n.sy; it.r = n.r * sc;
-        it.lw = webLabelsShown && n.lw ? n.lw * sc : 0; it.lh = n.lh * sc;
-        it.on = n.appear > 0.05;
-      }
-      relaxItems(webRelax, B, 24, 3);
-      if (k === tries.length - 1 || relaxedClear(webRelax, 0.5)) break;
+  /* ------------------------------------------------------------------ *
+   * FINALE WEB — stable layout
+   * The final positions of the figures are computed ONCE per real size change (resizeWeb -> layoutWeb) and are never
+   * touched again while the web draws. Nothing is re-relaxed per frame: the figures ride continuous curves to
+   * those fixed home positions and the camera swing is a smooth function of the clock, so nothing can jump.
+   * ------------------------------------------------------------------ */
+  var DOCK_H = 36, NODE_INFL = 1.12;
+  var webLayoutCommits = 0, webLayoutWhy = '', webRectPrev = null;
+  var webHead = null, roRect = null, webLayoutSig = '', webLayoutVer = 0, webRoSig = '';
+  var CW = 1, CH = 1, cvL = 0, cvT = 0;   // the canvas's own CSS size + origin (see resizeWeb)
+  var webTouch = window.matchMedia ? window.matchMedia('(hover: none)') : { matches: false };
+  function measureReadout() {
+    // readout plate (gauge value + its name) is an obstacle for figures and thread labels
+    var roEl = document.querySelector('.rail__ro'), ru = null;
+    if (roEl) {
+      [roEl].concat([].slice.call(roEl.querySelectorAll('*'))).forEach(function (q) {
+        var qr = q.getBoundingClientRect();
+        if (qr.width < 2 || qr.height < 2 || getComputedStyle(q).display === 'none') return;
+        ru = ru ? { left: Math.min(ru.left, qr.left), top: Math.min(ru.top, qr.top), right: Math.max(ru.right, qr.right), bottom: Math.max(ru.bottom, qr.bottom) } : { left: qr.left, top: qr.top, right: qr.right, bottom: qr.bottom };
+      });
     }
-    for (i = 0; i < WEB_NODES.length; i++) { WEB_NODES[i].sx = webRelax[i].x; WEB_NODES[i].sy = webRelax[i].y; WEB_NODES[i]._sc = (WEB_NODES[i]._sc || 1) * f; }
+    roRect = ru;
+    // coarse (8px) so a 1px nudge of the readout (iOS address bar) does not re-lay the web
+    webRoSig = ru ? [ru.left, ru.top, ru.right, ru.bottom].map(function (v) { return Math.round(v / 8) * 8; }).join(',') : '-';
   }
-
+  function obsClear(items, obs) {
+    var i, j, a, b;
+    if (!obs) return true;
+    for (i = 0; i < items.length; i++) {
+      a = items[i];
+      for (j = 0; j < obs.length; j++) {
+        b = obs[j];
+        faceBox(a, rxA);
+        if (Math.min(rxA[2], b[2]) - Math.max(rxA[0], b[0]) > 0.5 && Math.min(rxA[3], b[3]) - Math.max(rxA[1], b[1]) > 0.5) return false;
+        if (a.lw) { plateBox(a, rxA); if (Math.min(rxA[2], b[2]) - Math.max(rxA[0], b[0]) > 0.5 && Math.min(rxA[3], b[3]) - Math.max(rxA[1], b[1]) > 0.5) return false; }
+      }
+    }
+    return true;
+  }
   function resizeWeb() {
     fitFinale();
     WDPR = FXDPR;
-    var webW = webCanvasAllocated ? Math.round(VW * WDPR) : 1;
-    var webH = webCanvasAllocated ? Math.round(VH * WDPR) : 1;
+    // The canvas draws in the CSS pixels of its OWN box. Its backing store follows that box and never innerWidth/innerHeight:
+    // on iOS the address bar changes innerHeight while the 100vh stage does not, which stretched the threads away from the figures
+    // (and every toolbar change re-laid the web). Crash fix kept: it is allocated once and only re-sized when that box really changes.
+    var cr = webCanvas.getBoundingClientRect();
+    CW = Math.max(1, Math.round(webCanvas.clientWidth || cr.width || VW)); CH = Math.max(1, Math.round(webCanvas.clientHeight || cr.height || VH));
+    cvL = cr.left; cvT = cr.top;
+    var webW = webCanvasAllocated ? Math.round(CW * WDPR) : 1;
+    var webH = webCanvasAllocated ? Math.round(CH * WDPR) : 1;
     if (webCanvas.width !== webW) webCanvas.width = webW;
     if (webCanvas.height !== webH) webCanvas.height = webH;
     var r = webEl.getBoundingClientRect();
-    webRect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) };
-    // figure size: the stylesheet size, shrunk when the space left for the web is small
+    measureReadout();
+    var hd = $('.finale__head'), hr = hd ? hd.getBoundingClientRect() : null;
+    var rect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) };
+    var sig = [rect.left, rect.top, rect.width, rect.height].map(function (v) { return Math.round(v * 2) / 2; }).join(',') + '|' + webRoSig + '|' + (hr ? [hr.right, hr.bottom].map(Math.round).join(',') : '-') + '|' + (VW < 768 ? 'm' : 'd') + '|' + (webFontReady ? 'f' : '');
+    webRectPrev = webRect; webRect = rect;
+    webHead = hr ? [hr.left - 6, hr.top - 6, hr.right + 6, hr.bottom + 6] : null;
+    if (sig === webLayoutSig) return;      // nothing real changed (an iOS address-bar tick, a re-fire): keep the layout exactly as it is
+    webLayoutSig = sig; webLayoutCommits++; webLayoutWhy = sig;
+    layoutWeb();
+  }
+  function layoutWeb() {
+    var W = webRect.width, H = webRect.height, Hu = Math.max(60, H - DOCK_H);   // the bottom strip is reserved for the hint / action button
     WEB_NODES.forEach(function (n) { n.el.style.removeProperty('--nd'); });
     var nd0 = WEB_NODES[0].el.offsetWidth || 80;
-    var cell = Math.sqrt(webRect.width * webRect.height / WEB_NODES.length);
-    var nd = Math.max(34, Math.min(nd0, Math.round(cell * 0.5)));
-    if (nd < nd0) WEB_NODES.forEach(function (n) { n.el.style.setProperty('--nd', nd + 'px'); });
-    var pad = nd / 2 + 4;
-    var tall = webRect.height > webRect.width * 0.9; // portrait web: a taller, narrower layout
-    var items = [];
     WEB_NODES.forEach(function (n) {
-      n.r = (n.el.offsetWidth || nd) / 2;
       var lab = n.el.querySelector('.wnode__label');
       n.lw = lab ? lab.offsetWidth : 0; n.lh = lab ? lab.offsetHeight : 0;
-      var x = tall ? n.mx : n.x, y = tall ? n.my : n.y;
-      var lwS = webLabelsShown ? n.lw : 0, lhS = webLabelsShown ? n.lh + 7 : 0, px = Math.max(pad, lwS / 2 + 4);
-      n.lx = clamp(pad + x * (webRect.width - pad * 2), px, webRect.width - px);
-      n.ly = clamp(pad + y * (webRect.height - pad * 2 - 18), n.r + 2, webRect.height - n.r - 2 - lhS);
-      items.push({ x: n.lx, y: n.ly, r: n.r, lw: lwS, lh: n.lh, on: true });
+      n.pg = lab ? Math.max(2, lab.offsetTop - n.el.offsetWidth) : 6;
+    });
+    var cell = Math.sqrt(W * Hu / WEB_NODES.length);
+    var ndMax = Math.max(34, Math.min(nd0, Math.round(cell * 0.5)));
+    var obs = null;
+    if (roRect) obs = [[roRect.left - webRect.left - 8, roRect.top - webRect.top - 8, roRect.right - webRect.left + 8, roRect.bottom - webRect.top + 8]];
+    var tall = H > W * 0.9;   // portrait web: a taller, narrower layout
+    var items = null, nd, ok = false, first = !WEB_NODES[0]._laid, old = WEB_NODES.map(function (n) { return [n.lx, n.ly]; });
+    for (nd = ndMax; ; nd = Math.floor(nd * 0.94)) {
+      nd = Math.max(34, nd);
+      var pad = nd / 2 + 4;
+      items = [];
+      WEB_NODES.forEach(function (n) {
+        var rr = nd / 2 * NODE_INFL, x = tall ? n.mx : n.x, y = tall ? n.my : n.y;
+        var px = Math.max(pad, n.lw / 2 + 4), plateH = n.lh + n.pg + 3;
+        items.push({
+          x: clamp(pad + x * (W - pad * 2), px, W - px),
+          y: clamp(pad + y * (Hu - pad * 2 - plateH), rr + 2, Hu - rr - 2 - plateH),
+          r: rr, lw: n.lw, lh: n.lh, pg: n.pg, on: true
+        });
+      });
+      relaxItems(items, { l: 0, t: 0, r: W, b: Hu, obs: obs }, 80, 10);
+      ok = relaxedClear(items, 2) && obsClear(items, obs);
+      if (ok || nd <= 34) {
+        // the layout must also leave room for every figure's labels: if any figure's full set cannot be placed
+        // cleanly, shrink the portraits a little and solve again
+        WEB_NODES.forEach(function (n, i) { n.lx = items[i].x; n.ly = items[i].y; n.r = nd / 2; });
+        webLayoutVer++;
+        var plansOk = WEB_NODES.every(function (n) { return getPlan(n.id).ok; });
+        if ((ok && plansOk) || nd <= 34) break;
+      }
+    }
+    WEB_NODES.forEach(function (n, i) {
+      var nx = items[i].x, ny = items[i].y, ox = old[i][0], oy = old[i][1];
+      // a genuine re-layout (resize / rotation) eases from the old spot on screen instead of snapping (web box moves included)
+      if (!first && n.appear > 0.05) {
+        var pr = webRectPrev || webRect;
+        n.ex = (n.ex || 0) + (pr.left + ox) - (webRect.left + nx); n.ey = (n.ey || 0) + (pr.top + oy) - (webRect.top + ny);
+      }
+      n.lx = nx; n.ly = ny; n.r = nd / 2; n._laid = true;
+    });
+    if (nd < nd0) WEB_NODES.forEach(function (n) { n.el.style.setProperty('--nd', nd + 'px'); });
+    WEB_NODES.forEach(function (n) {
       if (finaleRequested) loadMedallion(n);
       if (n.portrait && n.portrait.style.objectFit === 'fill') positionFallbackPortrait(n);
     });
-    relaxItems(items, { l: 0, t: 0, r: webRect.width, b: webRect.height }, 40, 8);
-    WEB_NODES.forEach(function (n, i) { n.lx = items[i].x; n.ly = items[i].y; });
-    // thread labels must stay below the finale title / legend block
-    var hd = $('.finale__head');
-    if (hd) { var hr = hd.getBoundingClientRect(); webHead = [hr.left - 6, hr.top - 6, hr.right + 6, hr.bottom + 6]; } else webHead = null;
+    // a link with `clear: [bow, bow, ...]` tries these bows (after its own) and keeps the first whose thread stays clear of every other
+    // figure's portrait and name, so a long thread never runs behind a name (the layout differs per viewport, so one bow cannot fit all)
+    WEB_LINKS.forEach(function (L) {
+      if (!L.clear) return;
+      if (L.bow0 === undefined) L.bow0 = L.bow;
+      var cands = [L.bow0].concat(L.clear), pick = L.bow0, best = -1e9, k;
+      for (k = 0; k < cands.length; k++) {
+        var sc = threadClearance(L, cands[k]);
+        if (sc >= 9) { pick = cands[k]; break; }
+        if (sc > best) { best = sc; pick = cands[k]; }
+      }
+      L.bow = pick;
+    });
+    webLayoutVer++;
     WEB_LINKS.forEach(function (L) { L.lab = -1; });
+  }
+  function threadClearance(L, bow) {
+    var A = L.A, B = L.B, ax = A.lx, ay = A.ly, bx = B.lx, by = B.ly, dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len, ny = dx / len, b = bow * len;
+    var c1x = ax + dx * 0.33 + nx * b, c1y = ay + dy * 0.33 + ny * b, c2x = ax + dx * 0.67 + nx * b * 0.85, c2y = ay + dy * 0.67 + ny * b * 0.85;
+    var m = 1e9;
+    for (var i = 0; i <= 40; i++) {
+      var u = i / 40, iu = 1 - u;
+      var x = iu * iu * iu * ax + 3 * iu * iu * u * c1x + 3 * iu * u * u * c2x + u * u * u * bx, y = iu * iu * iu * ay + 3 * iu * iu * u * c1y + 3 * iu * u * u * c2y + u * u * u * by;
+      for (var j = 0; j < WEB_NODES.length; j++) {
+        var n = WEB_NODES[j]; if (n === A || n === B) continue;
+        m = Math.min(m, Math.hypot(x - n.lx, y - n.ly) - n.r);
+        var l = n.lx - n.lw / 2, t = n.ly + n.r + n.pg;   // the name plate under the portrait
+        m = Math.min(m, Math.hypot(Math.max(l - x, 0, x - (l + n.lw)), Math.max(t - y, 0, y - (t + n.lh))));
+      }
+    }
+    return m;
   }
   // re-fit when the reel or the head change size after load (fonts, Japanese reel build, wrapped buttons)
   (function () {
     if (!window.ResizeObserver) return;
-    var raf = 0, last = '';
+    var raf = 0;
     var ro = new ResizeObserver(function () {
-      var hd = $('.finale__head'), rl = $('#reel');
-      var sig = (hd ? hd.offsetHeight : 0) + '/' + (rl ? rl.offsetHeight : 0) + '/' + webEl.offsetHeight + '/' + webEl.offsetWidth;
-      if (sig === last || raf) return;
-      raf = requestAnimationFrame(function () { raf = 0; last = ''; resizeWeb(); last = (hd ? hd.offsetHeight : 0) + '/' + (rl ? rl.offsetHeight : 0) + '/' + webEl.offsetHeight + '/' + webEl.offsetWidth; });
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; resizeWeb(); });
     });
     var hd0 = $('.finale__head'), rl0 = $('#reel');
-    if (hd0) ro.observe(hd0); if (rl0) ro.observe(rl0); ro.observe(webEl);
+    if (hd0) ro.observe(hd0); if (rl0) ro.observe(rl0); ro.observe(webEl); ro.observe(webCanvas);
   })();
-  var webHead = null, LAB_U = [0.5, 0.42, 0.58, 0.34, 0.66, 0.27, 0.73, 0.2, 0.8], LAB_DY = [0, -1, 1, -2, 2], LAB_N = 45;
-  var labBoxes = [], roRect = null;
-  // label rect vs nodes (disc + name plate), the screen edges/title, and labels already placed this frame
-  function labCost(x, y, w, h) {
-    var l = x - w / 2, t = y - h / 2, r = l + w, b = t + h, cost = 0, i;
-    if (l < 4) cost += 4 - l; if (r > VW - 4) cost += r - VW + 4; if (webHead) { var hx = Math.min(r, webHead[2]) - Math.max(l, webHead[0]), hy = Math.min(b, webHead[3]) - Math.max(t, webHead[1]); if (hx > 0 && hy > 0) cost += Math.min(hx, hy) * 3; } if (b > VH - 4) cost += b - VH + 4;
-    // stay inside the space the layout gave the web (clear of the head, reel, Grimoire button, gauge)
-    if (l < webRect.left) cost += webRect.left - l; if (r > webRect.left + webRect.width) cost += r - webRect.left - webRect.width;
-    if (t < webRect.top) cost += webRect.top - t; if (b > webRect.top + webRect.height) cost += b - webRect.top - webRect.height;
-    for (i = 0; i < WEB_NODES.length; i++) {
-      var n = WEB_NODES[i]; if (n.appear < 0.3) continue;
-      var sc = n._sc || 1, nr = n.r * sc + 2;
-      var fx = Math.min(r, n.sx + nr) - Math.max(l, n.sx - nr), fy = Math.min(b, n.sy + nr) - Math.max(t, n.sy - nr);
-      if (fx > 0 && fy > 0) cost += Math.min(fx, fy) * 3;
-      if (n.lw && n.lh && webLabelsShown && !n._nl) {
-        var nl = n.sx - n.lw * sc / 2 - 3, nt = n.sy + n.r * sc + 2, nr2 = n.sx + n.lw * sc / 2 + 3, nb = nt + n.lh * sc + 4;
-        var ox = Math.min(r, nr2) - Math.max(l, nl), oy = Math.min(b, nb) - Math.max(t, nt);
-        if (ox > 0 && oy > 0) cost += Math.min(ox, oy) * 3;
-      }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { webFontReady = true; webLayoutSig = ''; resizeWeb(); }, function () {});
+
+  /* ------------------------------------------------------------------ *
+   * FINALE WEB — tap / hover to reveal a figure's ties
+   * By default the web shows only the coloured threads. The selected figure's threads light up, everything else dims,
+   * and the labels of EVERY thread of that figure appear as DOM pills (#webLabels, above the figures) in clear space.
+   * Label placement is planned once per (figure, layout) from the fixed layout, so it is stable and never jitters.
+   * ------------------------------------------------------------------ */
+  var webLabelsEl = $('#webLabels'), webHintEl = $('#webHint'), webActEl = $('#webAct'), webSrEl = $('#webSr');
+  var WEB_TO_GRIM = WEB.nodeOpens === 'grimoire', SVGNS = 'http://www.w3.org/2000/svg';
+  webActEl.setAttribute('data-cursor', WEB_TO_GRIM ? 'Open' : 'Return');
+  var webHoverId = null, webFocusId = null, webPinId = null, webHoverT = 0, webActId = null, webSelPrev = null, webLabVer = -1;
+  var webLeads = document.createElementNS(SVGNS, 'svg');
+  webLeads.setAttribute('class', 'web__leads'); webLeads.setAttribute('aria-hidden', 'true');
+  webLabelsEl.appendChild(webLeads);
+  WEB_LINKS.forEach(function (L) {
+    var el = document.createElement('span');
+    el.className = 'thread-label thread-label--' + (L.kind === 'gold' ? 'gold' : 'crimson');
+    el.textContent = L.label;
+    webLabelsEl.appendChild(el);
+    var ln = document.createElementNS(SVGNS, 'line');
+    ln.setAttribute('class', 'web__lead web__lead--' + (L.kind === 'gold' ? 'gold' : 'crimson'));
+    webLeads.appendChild(ln);
+    L.lel = el; L.lead = ln; L.tgt = null; L.cur = null; L.vis = false; L.showAt = 0;
+  });
+  var webMeasureEl = document.createElement('span');
+  webMeasureEl.className = 'thread-label'; webMeasureEl.setAttribute('aria-hidden', 'true'); webLabelsEl.appendChild(webMeasureEl);
+  var LAB_U = [0.5, 0.4, 0.6, 0.31, 0.69, 0.23, 0.77, 0.16, 0.84, 0.1, 0.9];
+  var webCalm = 0, webHintOn = false, webPlans = {}, webPlanVer = -1, webPlanFor = null, webFrame = 0;
+
+  function labelVariants(L) {
+    // measured on a hidden twin, never on the visible pill (measuring must not disturb a label that is on screen)
+    var el = webMeasureEl, out = [], w0, h0, ww;
+    el.classList.remove('is-wrap'); el.style.width = ''; el.textContent = L.label;
+    w0 = el.offsetWidth; h0 = el.offsetHeight;
+    out.push({ txt: L.label, wrap: 0, w: w0, h: h0, pen: 0 });
+    if (/\s/.test(L.label) && w0 > 60) {
+      ww = Math.ceil(w0 * 0.58) + 6;
+      el.classList.add('is-wrap'); el.style.width = ww + 'px';
+      out.push({ txt: L.label, wrap: ww, w: ww, h: el.offsetHeight, pen: 22 });
+      el.classList.remove('is-wrap'); el.style.width = '';
     }
-    for (i = 0; i < labBoxes.length; i += 4) {
-      var ox2 = Math.min(r, labBoxes[i + 2]) - Math.max(l, labBoxes[i]) + 3, oy2 = Math.min(b, labBoxes[i + 3]) - Math.max(t, labBoxes[i + 1]) + 3;
-      if (ox2 > 0 && oy2 > 0) cost += Math.min(ox2, oy2) * 3;
+    if (L.short && L.short !== L.label) {
+      el.textContent = L.short;
+      out.push({ txt: L.short, wrap: 0, w: el.offsetWidth, h: el.offsetHeight, pen: 40 });
     }
-    // keep thread labels clear of the depth readout on the right-hand rail
-    if (roRect) {
-      var ox3 = Math.min(r, roRect.right + 6) - Math.max(l, roRect.left - 6), oy3 = Math.min(b, roRect.bottom + 6) - Math.max(t, roRect.top - 6);
-      if (ox3 > 0 && oy3 > 0) cost += Math.min(ox3, oy3) * 3;
-    }
-    return cost;
+    el.textContent = L.label;
+    return out;
   }
-  var webLabelsShown = window.matchMedia ? window.matchMedia('(hover: none)').matches : false;
+  function staticCurve(L) {
+    if (L.spV === webLayoutVer) return;
+    var A = L.A, B = L.B, ax = A.lx, ay = A.ly, bx = B.lx, by = B.ly, dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len, ny = dx / len, b = L.bow * len;
+    var c1x = ax + dx * 0.33 + nx * b, c1y = ay + dy * 0.33 + ny * b, c2x = ax + dx * 0.67 + nx * b * 0.85, c2y = ay + dy * 0.67 + ny * b * 0.85;
+    L.sp = [];
+    for (var i = 0; i <= 40; i++) {
+      var u = i / 40, iu = 1 - u;
+      L.sp.push({ x: iu * iu * iu * ax + 3 * iu * iu * u * c1x + 3 * iu * u * u * c2x + u * u * u * bx, y: iu * iu * iu * ay + 3 * iu * iu * u * c1y + 3 * iu * u * u * c2y + u * u * u * by });
+    }
+    L.spV = webLayoutVer;
+  }
+  function staticAt(L, u, out) {
+    var f = clamp(u, 0, 1) * 40, i = Math.min(39, Math.floor(f)), r = f - i, a = L.sp[i], b = L.sp[i + 1];
+    var tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1;
+    out.x = a.x + tx * r; out.y = a.y + ty * r; out.tx = tx / tl; out.ty = ty / tl;
+    return out;
+  }
+  function webObstacles(margin) {
+    var W = webRect.width, H = webRect.height, o = { W: W, H: H, circ: [], rect: [] }, ox = webRect.left, oy = webRect.top;
+    WEB_NODES.forEach(function (n) {
+      var R = n.r * 1.2 + margin;   // the figure's bounding square (portrait + hover / lit scale + drift), not just its disc
+      o.rect.push([n.lx - R, n.ly - R, n.lx + R, n.ly + R]);
+      if (n.lw) o.rect.push([n.lx - n.lw / 2 * 1.06 - margin, n.ly + n.r + n.pg - margin, n.lx + n.lw / 2 * 1.06 + margin, n.ly + (n.r + n.pg + n.lh) * 1.06 + margin]);
+    });
+    if (roRect) o.rect.push([roRect.left - ox - margin, roRect.top - oy - margin, roRect.right - ox + margin, roRect.bottom - oy + margin]);
+    if (webHead) o.rect.push([webHead[0] - ox, webHead[1] - oy, webHead[2] - ox, webHead[3] - oy]);
+    o.rect.push([0, H - DOCK_H - 2, W, H + 2]);   // the hint / action strip
+    return o;
+  }
+  function labFits(o, cx, cy, w, h) {
+    var l = cx - w / 2, t = cy - h / 2, r = l + w, b = t + h, i, q;
+    if (l < 8 || t < 6 || r > o.W - 8 || b > o.H - 6) return false;   // clear of the web's edge (drift stays inside it)
+    for (i = 0; i < o.circ.length; i++) {
+      q = o.circ[i];
+      var px = Math.max(l, Math.min(q[0], r)), py = Math.max(t, Math.min(q[1], b));
+      if ((px - q[0]) * (px - q[0]) + (py - q[1]) * (py - q[1]) < q[2] * q[2]) return false;
+    }
+    for (i = 0; i < o.rect.length; i++) {
+      q = o.rect[i];
+      if (Math.min(r, q[2]) - Math.max(l, q[0]) > 0 && Math.min(b, q[3]) - Math.max(t, q[1]) > 0) return false;
+    }
+    return true;
+  }
+  function labHit(a, b, gap) {
+    return Math.min(a.cx + a.w / 2, b.cx + b.w / 2) - Math.max(a.cx - a.w / 2, b.cx - b.w / 2) + gap > 0 &&
+           Math.min(a.cy + a.h / 2, b.cy + b.h / 2) - Math.max(a.cy - a.h / 2, b.cy - b.h / 2) + gap > 0;
+  }
+  function buildPlan(id, margin, grid) {
+    var links = WEB_LINKS.filter(function (L) { return L.a === id || L.b === id; });
+    var obs = webObstacles(margin), P = { x: 0, y: 0, tx: 1, ty: 0 }, cands = [];
+    links.forEach(function (L) {
+      staticCurve(L);
+      var list = [], vars = labelVariants(L);
+      vars.forEach(function (v) {
+        LAB_U.forEach(function (u) {
+          staticAt(L, u, P);
+          var nx = -P.ty, ny = P.tx, half = (Math.abs(nx) * v.w + Math.abs(ny) * v.h) / 2;
+          [0, half + 3, -(half + 3), half + 14, -(half + 14), half + 30, -(half + 30), half + 52, -(half + 52)].forEach(function (d) {
+            var cx = P.x + nx * d, cy = P.y + ny * d;
+            if (!labFits(obs, cx, cy, v.w, v.h)) return;
+            var lead = Math.abs(d) > half + 6;
+            list.push({ L: L, v: v, u: u, cx: cx, cy: cy, w: v.w, h: v.h, ox: cx - P.x, oy: cy - P.y, lead: lead, cost: v.pen + Math.abs(d) * 0.5 + (lead ? 16 : 0) + Math.abs(u - 0.5) * 45 });
+          });
+        });
+      });
+      // tier 2: any clear spot in the web, tied back to the thread by a leader line (kept behind the labels that sit on their own thread)
+      list.sort(function (a, b) { return a.cost - b.cost; });
+      list = list.slice(0, 120);
+      var gl = [];
+      if (grid) vars.forEach(function (v) {
+        for (var gy = 6 + v.h / 2; gy < obs.H - 5; gy += 7) for (var gx = 8 + v.w / 2; gx < obs.W - 7; gx += 7) {
+          if (!labFits(obs, gx, gy, v.w, v.h)) continue;
+          var bu = 0.5, bd = 1e9;
+          for (var k = 0; k <= 40; k++) { var dd = Math.hypot(L.sp[k].x - gx, L.sp[k].y - gy); if (dd < bd) { bd = dd; bu = k / 40; } }
+          staticAt(L, bu, P);
+          gl.push({ L: L, v: v, u: bu, cx: gx, cy: gy, w: v.w, h: v.h, ox: gx - P.x, oy: gy - P.y, lead: true, cost: 120 + v.pen + bd });
+        }
+      });
+      gl.sort(function (a, b) { return a.cost - b.cost; });
+      list = list.concat(gl.slice(0, 260));
+      list.sort(function (a, b) { return a.cost - b.cost; });
+      cands.push(list.slice(0, 260));
+    });
+    var order = cands.map(function (c, i) { return i; }).sort(function (a, b) { return cands[a].length - cands[b].length; });
+    var chosen = [], steps = 0;
+    function rec(k) {
+      if (k === order.length) return true;
+      var i = order[k], list = cands[i], j, q, ok;
+      for (j = 0; j < list.length && steps++ < 20000; j++) {
+        ok = true;
+        for (q = 0; q < k; q++) if (labHit(list[j], chosen[order[q]], 5)) { ok = false; break; }
+        if (!ok) continue;
+        chosen[i] = list[j];
+        if (rec(k + 1)) return true;
+      }
+      return false;
+    }
+    var ok = rec(0);
+    return { id: id, ok: ok, margin: margin, items: ok ? chosen.slice() : null, links: links };
+  }
+  function getPlan(id) {
+    if (webPlanVer !== webLayoutVer) { webPlans = {}; webPlanVer = webLayoutVer; }
+    if (webPlans[id]) return webPlans[id];
+    var plan = null, tiers = [[8, 0], [5, 0], [8, 1], [5, 1], [2, 0], [2, 1]];
+    for (var i = 0; i < tiers.length && !(plan && plan.ok); i++) plan = buildPlan(id, tiers[i][0], tiers[i][1]);
+    if (!plan.ok) {
+      // last resort (reported by __trials.webState): place each label on its own best clear spot, even if two of them touch
+      var it = [];
+      plan.links.forEach(function (L) { var p1 = buildPlan1(L, 2); if (p1) it.push(p1); });
+      plan.items = it;
+    }
+    webPlans[id] = plan;
+    return plan;
+  }
+  function buildPlan1(L, margin) {
+    var obs = webObstacles(margin), P = { x: 0, y: 0, tx: 1, ty: 0 }, best = null;
+    staticCurve(L);
+    labelVariants(L).forEach(function (v) {
+      for (var gy = 4 + v.h / 2; gy < obs.H - 3; gy += 6) for (var gx = 4 + v.w / 2; gx < obs.W - 3; gx += 6) {
+        if (!labFits(obs, gx, gy, v.w, v.h)) continue;
+        var bu = 0.5, bd = 1e9;
+        for (var k = 0; k <= 40; k++) { var dd = Math.hypot(L.sp[k].x - gx, L.sp[k].y - gy); if (dd < bd) { bd = dd; bu = k / 40; } }
+        var c = bd + v.pen;
+        if (!best || c < best.cost) { staticAt(L, bu, P); best = { L: L, v: v, u: bu, cx: gx, cy: gy, w: v.w, h: v.h, ox: gx - P.x, oy: gy - P.y, lead: true, cost: c }; }
+      }
+    });
+    return best;
+  }
+
+  function webSelNow() {
+    if (!(fin.state === 'done' || RM)) return null;
+    return webHoverId || webFocusId || webPinId || null;
+  }
+  function webResetSel() {
+    clearTimeout(webHoverT);
+    webHoverId = webFocusId = webPinId = null;
+  }
+  function applyPlan(plan) {
+    var i, L;
+    for (i = 0; i < WEB_LINKS.length; i++) WEB_LINKS[i].tgt = null;
+    if (!plan || !plan.items) return;
+    plan.items.forEach(function (it) {
+      L = it.L; L.tgt = it;
+      if (L.vis && L.cur && (L.cur.txt !== it.v.txt || L.cur.wrap !== it.v.wrap)) {
+        // a different wording / size of the same label: drop it out instantly, then fade the new one in (no teleporting pill)
+        L.lel.classList.add('is-snap'); L.lel.classList.remove('is-on'); L.lead.classList.remove('is-on');
+        L.vis = false; L.cur = null; L.showAt = webFrame + 2;
+      }
+    });
+  }
+  function updateWebLabels(dt, sel) {
+    var i, L, t, k = RM ? 1 : 1 - Math.exp(-dt * 14), P = tmpPt;
+    if (sel !== webSelPrev || webLabVer !== webLayoutVer) {
+      webSelPrev = sel; webLabVer = webLayoutVer;
+      applyPlan(sel ? getPlan(sel) : null);
+      updateWebUi(sel);
+    }
+    for (i = 0; i < WEB_LINKS.length; i++) {
+      L = WEB_LINKS[i]; t = L.tgt;
+      if (!t) {
+        if (L.vis) { L.vis = false; L.cur = null; L.lel.classList.remove('is-on'); L.lead.classList.remove('is-on'); }
+        continue;
+      }
+      if (webFrame < L.showAt) continue;
+      if (!L.cur) {
+        L.cur = { u: t.u, ox: t.ox, oy: t.oy, txt: t.v.txt, wrap: t.v.wrap };
+        L.lel.textContent = t.v.txt; L.lel.classList.toggle('is-wrap', !!t.v.wrap); L.lel.style.width = t.v.wrap ? t.v.wrap + 'px' : '';
+        L.lel.classList.remove('is-snap');
+      } else { L.cur.u += (t.u - L.cur.u) * k; L.cur.ox += (t.ox - L.cur.ox) * k; L.cur.oy += (t.oy - L.cur.oy) * k; }
+      linkPt(L, L.cur.u, P);
+      var ax = P.x - webRect.left, ay = P.y - webRect.top, cx = ax + L.cur.ox, cy = ay + L.cur.oy;
+      L.lel.style.transform = 'translate3d(' + (cx - t.w / 2).toFixed(1) + 'px,' + (cy - t.h / 2).toFixed(1) + 'px,0)';
+      if (!L.vis) { L.vis = true; L.lel.classList.add('is-on'); }
+      if (t.lead) {
+        var qx = clamp(ax, cx - t.w / 2, cx + t.w / 2), qy = clamp(ay, cy - t.h / 2, cy + t.h / 2);
+        if (Math.hypot(qx - ax, qy - ay) > 3) {
+          L.lead.setAttribute('x1', ax.toFixed(1)); L.lead.setAttribute('y1', ay.toFixed(1)); L.lead.setAttribute('x2', qx.toFixed(1)); L.lead.setAttribute('y2', qy.toFixed(1));
+          L.lead.classList.add('is-on');
+        } else L.lead.classList.remove('is-on');
+      } else L.lead.classList.remove('is-on');
+    }
+  }
+  function updateWebUi(sel) {
+    var n = sel ? WEB_BY_ID[sel] : null;
+    if (n) {
+      webActId = sel;
+      webActEl.textContent = WEB_TO_GRIM ? 'Open in Grimoire' : 'Return to chapter';
+      webActEl.setAttribute('aria-label', WEB_TO_GRIM ? 'Open ' + n.name + ' in the Grimoire' : 'Return to ' + n.name + '’s chapter');
+      var ties = WEB_LINKS.filter(function (L) { return L.a === sel || L.b === sel; }).map(function (L) { return L.label + ' with ' + (L.a === sel ? L.B : L.A).name; });
+      webSrEl.textContent = n.name + ', ' + n.sub + '. Ties: ' + ties.join('; ') + '.';
+    } else webSrEl.textContent = '';
+    webActEl.classList.toggle('is-on', !!n);
+  }
+  function webActivate(id) {
+    var n = WEB_BY_ID[id]; if (!n) return;
+    audio.unlockSfx(); audio.choice(1.2);
+    n.pluck = 1;
+    if (WEB_TO_GRIM && window.ISMGrimoire && ISMGrimoire.openEntry) { webPinId = id; ISMGrimoire.openEntry(n.entry || n.id); }   // Japanese: that figure's Grimoire entry (kept selected, so focus can return to the button)
+    else smokeJump(JUMPS[n.ci]);                                                                                                   // Greek: back to that figure's chapter
+  }
+  webActEl.addEventListener('click', function () { if (webActId) webActivate(webActId); });
+  webActEl.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch' && webActId) { clearTimeout(webHoverT); webHoverId = webActId; } });
+  webActEl.addEventListener('pointerleave', function (e) { if (e.pointerType === 'touch') return; clearTimeout(webHoverT); webHoverT = setTimeout(function () { webHoverId = null; }, 160); });
+  webActEl.addEventListener('focus', function () { if (webActId) webFocusId = webActId; });
+  webActEl.addEventListener('blur', function () {
+    setTimeout(function () { var a = document.activeElement; if (a === webActEl || (a && a.classList && a.classList.contains('wnode'))) return; webFocusId = null; }, 0);
+  });
+  // Tapping empty space clears a tap selection. A scrolling swipe (or a thread drag) is never a tap.
+  var webTapDown = null;
+  document.addEventListener('pointerdown', function (e) { webTapDown = { x: e.clientX, y: e.clientY }; }, true);
+  document.addEventListener('click', function (e) {
+    if (!webPinId || document.body.classList.contains('ism-grim-open')) return;
+    if (webTapDown && Math.hypot(e.clientX - webTapDown.x, e.clientY - webTapDown.y) > 10) return;
+    if (e.target && e.target.closest && e.target.closest('.wnode, .web__act')) return;
+    webPinId = null;
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || document.body.classList.contains('ism-grim-open')) return;
+    if (!(webPinId || webFocusId || webHoverId)) return;
+    webResetSel();
+  });
 
   function computeLink(L, t) {
     var A = L.A, B = L.B;
@@ -3310,6 +3646,7 @@
      turn, with a pitch and roll swing) while the crimson cross-links weave in, then settles facing
      front and stays locked there for readability, with only a subtle idle sway and pointer tilt.
      Reduced motion: no rotation. Pure maths per frame; nothing is allocated or re-created. */
+  var WEB_SWING = 0.55;
   var webCam = { rx: 0, ry: 0, rz: 0, F: 3.2, cx: 0, cy: 0, R: 1, on: false };
   var webProjOut = { x: 0, y: 0, k: 1, z: 0 };
   function webProject(X, Y, Z, out) {
@@ -3335,9 +3672,12 @@
     if (RM) { C.rx = C.ry = C.rz = 0; C.on = false; return; }
     if (fin.state === 'running') {
       var e = webEase(range(fin.t, 0.42, 1));
-      C.ry = e * Math.PI * 2 + webPtr.x * 0.06 * e;
-      C.rx = Math.sin(e * Math.PI) * 0.46 - webPtr.y * 0.05 * e;
-      C.rz = Math.sin(e * Math.PI * 2) * 0.09;
+      // a swing out and back (not a full revolution): a flat constellation turned through 90 degrees collapses into a line and every
+      // portrait lands on top of every other. The swing keeps the depth and the parallax and stays overlap-free, and it is a smooth
+      // function of the clock, so the web cannot jump.
+      C.ry = Math.sin(e * Math.PI * 2) * WEB_SWING + webPtr.x * 0.06 * e;
+      C.rx = Math.sin(e * Math.PI) * 0.3 - webPtr.y * 0.05 * e;
+      C.rz = Math.sin(e * Math.PI * 2) * 0.05;
     } else if (fin.state === 'done') {
       // locked facing front: gentle idle sway + slight pointer tilt
       C.ry = Math.sin(t * 0.21) * 0.035 + webPtr.x * 0.07;
@@ -3402,7 +3742,7 @@
       var dest = left ? WEB_BY_ID[OPEN_L_DEST] : WEB_BY_ID[HUB];
       th.A.x = openHub.x; th.A.y = openHub.y;
       openProject(webRect.left + W * (left ? -0.03 : 1.03), webRect.top + H * (left ? 0.46 : 0.39), th.B);
-      th.B.x = clamp(th.B.x, 8, VW - 8);
+      th.B.x = clamp(th.B.x, 8, CW - 8);
       th.B.x = lerp(th.B.x, dest.hx, split); th.B.y = lerp(th.B.y, dest.hy, split);
       th.draw = prime;
       th.alpha = ch1Glow * lerp(1, 0.9, split) * rotDim * (1 - smooth(range(f, 0.68, 0.96)));
@@ -3417,7 +3757,7 @@
   }
   // progress along a figure's own labelled branch; first-ring figures reach it along the opening thread
   function branchAlong(n, along) {
-    if (TRUNK_R.indexOf(n.id) >= 0) return clamp((along - 0.45) / 0.55, 0, 1);
+    if (TRUNK_R.indexOf(n.id) >= 0) { var bx = clamp((along - 0.45) / 0.55, 0, 1); return bx * bx; }
     return along;
   }
   function drawOpening(c, t, small) {
@@ -3467,6 +3807,7 @@
       // Crash fix: the canvas used to be shrunk to 1x1 here and re-allocated on the next frame in the finale,
       // so a slow scroll around the boundary re-created its backing store over and over. It is now
       // allocated once and only cleared when the finale is left.
+      if (webSelPrev !== null || webLabVer !== -1 || webPinId || webFocusId || webHoverId) { webResetSel(); webSelPrev = null; webLabVer = -1; WEB_LINKS.forEach(function (L) { L.tgt = null; L.vis = false; L.cur = null; L.lel.classList.remove('is-on'); L.lead.classList.remove('is-on'); }); webActEl.classList.remove('is-on'); webHintEl.classList.remove('is-on'); webSrEl.textContent = ''; }
       if (webCanvas._dirty) { wctx.setTransform(1, 0, 0, 1, 0, 0); wctx.clearRect(0, 0, webCanvas.width, webCanvas.height); webCanvas._dirty = false; webPulses.length = 0; pulseAcc = 0; webSparks.length = 0; var settled = fin.state === 'done' || RM; WEB_LINKS.forEach(function (L) { L.landed = settled; L.dx = L.dy = L.vx = L.vy = 0; }); if (settled) WEB_NODES.forEach(function (n) { n.arrived = true; n.arrT = 0; }); }
       return;
     }
@@ -3481,15 +3822,17 @@
     // pointer parallax (smoothed)
     webPtr.x += (webPtr.tx - webPtr.x) * 0.06;
     webPtr.y += (webPtr.ty - webPtr.y) * 0.06;
-    var par = RM ? 0 : (VW < 720 ? 6 : 16);
+    webCalm += ((webSelNow() ? 1 : 0) - webCalm) * (RM ? 1 : 0.12);
+    var par = RM ? 0 : (VW < 768 ? 6 : 16) * (1 - 0.7 * webCalm);   // while a figure is revealed the drift relaxes, so its labels keep their clearance
 
+    webFrame++;
+    var sel = webSelNow();
     var lit = {};
-    if (webHover) { lit[webHover] = 1; WEB_LINKS.forEach(function (L) { if (L.a === webHover || L.b === webHover) { lit[L.a] = 1; lit[L.b] = 1; } }); }
+    if (sel) { lit[sel] = 1; WEB_LINKS.forEach(function (L) { if (L.a === sel || L.b === sel) { lit[L.a] = 1; lit[L.b] = 1; } }); }
+    // the readout can settle into place after the web was first laid out: re-lay once, never while the web is drawing
+    if (fin.state !== 'running' && webFrame % 20 === 0) { measureReadout(); if (webLayoutSig.indexOf('|' + webRoSig + '|') < 0) resizeWeb(); }
 
     updateWebCam(t);
-    // readout plate (gauge value + its name) is an obstacle for figures and thread labels
-    var roEl = document.querySelector('.rail__ro'); roRect = null;
-    if (roEl) { var ru = null; [roEl].concat([].slice.call(roEl.querySelectorAll('*'))).forEach(function (q) { var qr = q.getBoundingClientRect(); if (qr.width < 2 || qr.height < 2 || getComputedStyle(q).display === 'none') return; ru = ru ? { left: Math.min(ru.left, qr.left), top: Math.min(ru.top, qr.top), right: Math.max(ru.right, qr.right), bottom: Math.max(ru.bottom, qr.bottom) } : { left: qr.left, top: qr.top, right: qr.right, bottom: qr.bottom }; }); roRect = ru; }
     // in a short web the perspective zoom is capped so the figures still fit without touching
     var scCap = clamp((webRect.height - 20) / (3.3 * 2 * (WEB_NODES[0].r || 40)), 0.72, 1.4);
     WEB_NODES.forEach(function (n) {
@@ -3498,14 +3841,16 @@
         n.appear += (target - n.appear) * (RM ? 0.5 : 0.18);
         // threads polish: the Hades node stays hidden while the portal circle is drawn and appears
         // at full size and opacity on the first frame the portal is gone. Never both.
-        if (n.id === HUB) { target = pull >= 1 ? 1 : 0; n.appear = target; }
+        if (n.id === HUB) { target = pull >= PULL_DONE ? 1 : 0; n.appear = target; }
         if (Math.abs(target - n.appear) < 0.002) n.appear = target;
       }
-      n.lit += ((webHover ? (lit[n.id] ? 1 : -0.6) : 0) - n.lit) * 0.15;
+      var litT = sel ? (lit[n.id] ? 1 : -0.6) : 0;
+      n.lit = RM ? litT : n.lit + (litT - n.lit) * 0.15;
+      if (n.ex || n.ey) { var ed = Math.exp(-dt * 9); n.ex *= ed; n.ey *= ed; if (Math.abs(n.ex) < 0.05) n.ex = 0; if (Math.abs(n.ey) < 0.05) n.ey = 0; }
       n.pluck = (n.pluck || 0) * 0.92;
-      var sway = RM ? 0 : Math.sin(t * 0.7 + n.ph) * 3;
-      var fx = webRect.left + n.lx + webPtr.x * par * n.d;
-      var fy = webRect.top + n.ly + webPtr.y * par * n.d * 0.7 + sway;
+      var sway = RM ? 0 : Math.sin(t * 0.7 + n.ph) * 3 * (1 - 0.7 * webCalm);
+      var fx = webRect.left + n.lx + (n.ex || 0) + webPtr.x * par * n.d;
+      var fy = webRect.top + n.ly + (n.ey || 0) + webPtr.y * par * n.d * 0.7 + sway;
       if (webCam.on) {
         // depth: each figure sits at its own z (parallax depth d), in units of the web radius
         webProject((fx - webCam.cx) / webCam.R, (fy - webCam.cy) / webCam.R, (0.72 - n.d) * 0.9 * Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5), webProjOut); // flat when facing front, so the settled web keeps its layout
@@ -3522,17 +3867,21 @@
         n.slideM = m;
         if (m >= 1) { n.sx = n.hx; n.sy = n.hy; }
         else if (n.id === OPEN_L && fin.state === 'running') { linkPt(openL, along, tmpPt); n.sx = tmpPt.x; n.sy = tmpPt.y; }
-        else if (TRUNK_R.indexOf(n.id) >= 0 && along < 0.45 && fin.state === 'running') {
-          // nd-5: first ride the opening trunk, then branch off onto the figure's own curve
-          linkPt(openR, along / 0.45, tmpPt);
-          var bl = smooth(along / 0.45);
-          n.sx = tmpPt.x + (n.slideL.pts[0].x - openR.B.x) * bl;
-          n.sy = tmpPt.y + (n.slideL.pts[0].y - openR.B.y) * bl;
+        else if (TRUNK_R.indexOf(n.id) >= 0 && fin.state === 'running') {
+          // nd-5: first ride the opening trunk, then branch off onto the figure's own curve. Both legs ease to a stop at the hub and the two
+          // are cross-faded, so the hand-off has no corner (it used to change direction and speed abruptly at along = .45).
+          var xt = clamp(along / 0.45, 0, 1);
+          linkPt(openR, 1 - (1 - xt) * (1 - xt), tmpPt);
+          var bl = smooth(xt);
+          var tx = tmpPt.x + (n.slideL.pts[0].x - openR.B.x) * bl, ty = tmpPt.y + (n.slideL.pts[0].y - openR.B.y) * bl;
+          linkPt(n.slideL, branchAlong(n, along), tmpPt);
+          var wb = smooth(range(along, 0.3, 0.62));
+          n.sx = tx + (tmpPt.x - tx) * wb; n.sy = ty + (tmpPt.y - ty) * wb;
         }
         else { linkPt(n.slideL, branchAlong(n, along), tmpPt); n.sx = tmpPt.x; n.sy = tmpPt.y; }
         if (m >= 1 && !n.arrived) { n.arrived = true; n.arrT = now; if (!RM && fin.state === 'running') webBurst(n.sx, n.sy, 14, false); }
         if (m < 1) n.arrived = false;
-        n.appear = clamp(m / 0.16, 0, 1);
+        n._ramp = clamp(m / 0.16, 0, 1);
         sc = (0.42 + 0.58 * (1 - Math.pow(1 - m, 3))) * (1 + Math.max(0, n.lit) * 0.06);
         sc *= lerp(1, n.pk, m);
       } else {
@@ -3542,20 +3891,35 @@
       sc = Math.min(sc, scCap);
       n._sc = sc;
     });
-    relaxWebNodes();
+    // (no per-frame separation: the layout is solved once in layoutWeb, so nothing here can push a figure around)
+    // A figure riding its thread only materialises as it clears the figures that are already established (its parent, the ones that arrived,
+    // the ones that set out before it), so portraits never visibly pile on each other during the draw. The thread's glowing needle-head
+    // carries the journey meanwhile. Both the distances and the fade are continuous, so nothing pops.
+    WEB_NODES.forEach(function (n) {
+      if (!n.slide) return;
+      if (n.slideM >= 1) { n.appear = 1; return; }
+      var cl = 1, rn = n.r * n._sc;
+      WEB_NODES.forEach(function (o) {
+        if (o === n || o.appear < 0.02) return;
+        if (o.slide && !(o.slideM >= 1 || o.slide[2] < n.slide[2])) return;
+        var rr = rn + o.r * o._sc, c = smooth(clamp((Math.hypot(n.sx - o.sx, n.sy - o.sy) - rr * 0.9) / (rr * 0.14), 0, 1));   // invisible until the discs touch; full well inside the resting gap of the layout
+        cl = Math.min(cl, 1 - clamp(o.appear * 2, 0, 1) * (1 - c));
+      });
+      n.appear = Math.min(n._ramp, cl);
+    });
     var turnN = Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5);
     WEB_NODES.forEach(function (n) {
       var sc = n._sc;
-      var nolab = (n.slide ? (n.slideM || 0) < 1 : n.appear < 0.95) || turnN > 0.08;
+      var nolab = !(RM || fin.state === 'done' || fin.t >= 0.97) || (n.slide ? (n.slideM || 0) < 1 : n.appear < 0.95);
       if (nolab !== n._nl) { n.el.classList.toggle('is-nolabel', nolab); n._nl = nolab; }
       if (webCam.on || n._zc) { var zs = webCam.on ? String(Math.round(100 + n.pk * 100)) : ''; if (zs !== n._z) { n.el.style.zIndex = zs; n._z = zs; } n._zc = webCam.on; }
       var tf = 'translate3d(' + (n.sx - webRect.left - n.r).toFixed(1) + 'px,' + (n.sy - webRect.top - n.r).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
       if (tf !== n._tf) { n.el.style.transform = tf; n._tf = tf; }
       var op = n.appear.toFixed(3);
       if (op !== n._op) { n.el.style.opacity = op; n._op = op; n.el.classList.toggle('is-hidden', n.appear < 0.05); }
-      var dim = !!webHover && !lit[n.id];
+      var dim = !!sel && !lit[n.id];
       if (dim !== n._dim) { n.el.classList.toggle('is-dim', dim); n._dim = dim; }
-      var on = !!webHover && webHover === n.id;
+      var on = !!sel && sel === n.id;
       if (on !== n._on) { n.el.classList.toggle('is-lit', on); n._on = on; }
     });
 
@@ -3571,11 +3935,12 @@
     if (thrOn !== webThrHover) { webThrHover = thrOn; stage.classList.toggle('web-thread-hover', thrOn); if (typeof cursorEl !== 'undefined' && cursorEl) cursorEl.classList.toggle('is-hover', thrOn); }
 
     var c = wctx;
-    c.setTransform(WDPR, 0, 0, WDPR, 0, 0);
-    c.clearRect(0, 0, VW, VH);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, webCanvas.width, webCanvas.height);
+    c.setTransform(WDPR, 0, 0, WDPR, -cvL * WDPR, -cvT * WDPR);
     c.globalCompositeOperation = 'lighter';
     c.lineCap = 'round'; c.lineJoin = 'round';
-    var small = VW < 720;
+    var small = VW < 768;
     drawOpening(c, t, small);
     for (var i = 0; i < WEB_LINKS.length; i++) {
       var L = WEB_LINKS[i];
@@ -3583,14 +3948,15 @@
       if (L.child) { var mm = range(fin.t, L.child.slide[2], L.child.slide[3]); d = branchAlong(L.child, mm * mm * (3 - 2 * mm)); }
       else d = smooth(range(fin.t, L.win[0], L.win[1]));
       L.draw = d;
-      var isLit = webHover && (L.a === webHover || L.b === webHover);
-      L.lit += ((isLit ? 1 : webHover ? -0.7 : 0) - L.lit) * 0.12;
+      var isLit = sel && (L.a === sel || L.b === sel);
+      var litT2 = isLit ? 1 : sel ? -1 : 0;
+      L.lit = RM ? litT2 : L.lit + (litT2 - L.lit) * 0.12;
       if (d <= 0.001) continue;
       var hvT = (wHoverL === L || (wDrag && wDrag.L === L)) ? 1 : 0;
       L.hover += (hvT - L.hover) * 0.2;
       var base = L.kind === 'gold' ? GOLD : CRIM, hi = L.kind === 'gold' ? GOLD_HI : CRIM_HI;
       if (L.tension > 0.02 && L.kind === 'gold') base = [Math.round(lerp(base[0], 214, L.tension)), Math.round(lerp(base[1], 70, L.tension)), Math.round(lerp(base[2], 44, L.tension))];
-      var a = clamp(0.85 + L.lit * 0.6 + L.flash * 0.5, 0.18, 1.4);
+      var a = L.lit < 0 ? 0.85 * (1 + L.lit * 0.86) + L.flash * 0.5 : clamp(0.85 + L.lit * 0.6 + L.flash * 0.5, 0.18, 1.4);   // unrelated threads fall to ~12%
       var n = L.pts.length - 1, end = d * n, m = Math.floor(end), f = end - m;
       c.beginPath();
       c.moveTo(L.pts[0].x, L.pts[0].y);
@@ -3634,7 +4000,7 @@
       pu.t += pu.sp * dt;
       if (pu.t >= 1 || pu.L.draw < 0.98) { webPulses.splice(q, 1); continue; }
       linkPt(pu.L, pu.dir > 0 ? pu.t : 1 - pu.t, tmpPt);
-      c.globalAlpha = clamp(Math.sin(pu.t * Math.PI) * (0.6 + Math.max(0, pu.L.lit) * 0.4), 0, 1);
+      c.globalAlpha = clamp(Math.sin(pu.t * Math.PI) * (0.6 + Math.max(0, pu.L.lit) * 0.4) * (pu.L.lit < 0 ? 1 + pu.L.lit * 0.85 : 1), 0, 1);
       c.drawImage(pu.L.kind === 'gold' ? SPR_GOLD : SPR_CRIM, tmpPt.x - pu.s / 2, tmpPt.y - pu.s / 2, pu.s, pu.s);
     }
     for (var sq = webSparks.length - 1; sq >= 0; sq--) {
@@ -3647,56 +4013,13 @@
     }
     c.globalAlpha = 1;
 
-    // thread labels
     c.globalCompositeOperation = 'source-over';
-    var fs = small ? 8.5 : 10.5;
-    c.font = '600 ' + fs + 'px ' + (webFontReady ? 'Cinzel, ' : '') + 'Georgia, serif';
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    if ('letterSpacing' in c) c.letterSpacing = small ? '1px' : '2px';
-    labBoxes.length = 0;
-    for (var li = 0; li < WEB_LINKS.length; li++) {
-      var L3 = WEB_LINKS[li];
-      if (L3.draw < 0.98) continue;
-      if (small && L3.dupe && !(L3.lit > 0.2)) continue; // one 'Brothers' is enough on a phone
-      var la = clamp((webHover ? (L3.lit > 0 ? 1 : 0.18) : 0.82) * o, 0, 1);
-      // threads polish: while the web turns in 3D the threads bunch up and their labels pile onto
-      // each other and onto the portraits. Fade the labels out as the turn leaves the front view
-      // and bring them back as it settles.
-      var turn = Math.min(1, Math.abs(Math.sin(webCam.ry)) * 2.2 + Math.abs(webCam.rx) * 1.5);
-      la *= 1 - smooth(range(turn, 0.05, 0.3));
-      if (la < 0.02) continue;
-      var txt = (small && L3.short ? L3.short : L3.label).toUpperCase();
-      var tw = c.measureText(txt).width + (small ? 10 : 16);
-      var th = small ? 15 : 19;
-      // keep the last placement while it stays clear (no jitter); otherwise search along the thread
-      var best = -1, bestC = 1e9, ci2, cc;
-      if (L3.lab >= 0) {
-        linkPt(L3, LAB_U[L3.lab % 9], tmpPt);
-        cc = labCost(clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4), tmpPt.y + LAB_DY[(L3.lab / 9) | 0] * (th + 3), tw, th);
-        if (cc < 0.5) { best = L3.lab; bestC = cc; }
-      }
-      if (best < 0) for (ci2 = 0; ci2 < LAB_N && bestC > 0; ci2++) {
-        linkPt(L3, LAB_U[ci2 % 9], tmpPt);
-        cc = labCost(clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4), tmpPt.y + LAB_DY[(ci2 / 9) | 0] * (th + 3), tw, th) + ci2 * 0.02;
-        if (cc < bestC) { bestC = cc; best = ci2; }
-      }
-      if (best < 0 || bestC > 1.2) { L3.lab = -1; continue; }   // no clear spot: hide this label rather than overlap
-      L3.lab = best;
-      linkPt(L3, LAB_U[best % 9], tmpPt);
-      tmpPt.y += LAB_DY[(best / 9) | 0] * (th + 3);
-      tmpPt.x = clamp(tmpPt.x, tw / 2 + 4, VW - tw / 2 - 4);
-      labBoxes.push(tmpPt.x - tw / 2, tmpPt.y - th / 2, tmpPt.x + tw / 2, tmpPt.y + th / 2);
-      c.globalAlpha = la;
-      c.fillStyle = 'rgba(6,5,7,.82)';
-      c.strokeStyle = L3.kind === 'gold' ? 'rgba(200,155,82,.55)' : 'rgba(214,60,50,.6)';
-      c.lineWidth = 1;
-      roundRect(c, tmpPt.x - tw / 2, tmpPt.y - th / 2, tw, th, th / 2);
-      c.fill(); c.stroke();
-      c.fillStyle = L3.kind === 'gold' ? '#f0d49a' : '#ff9a86';
-      c.fillText(txt, tmpPt.x, tmpPt.y + 0.5);
-    }
-    c.globalAlpha = 1;
-    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    // thread labels are DOM pills (#webLabels), shown only for the selected figure
+    updateWebLabels(dt, sel);
+    var hintOn = (fin.state === 'done' || RM) && !sel;
+    if (hintOn !== webHintOn) { webHintOn = hintOn; webHintEl.classList.toggle('is-on', hintOn); }
+    var hintTxt = webTouch.matches ? 'Tap a god to reveal their ties' : 'Hover over a god to reveal their ties';
+    if (webHintEl.textContent !== hintTxt) webHintEl.textContent = hintTxt;
   }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
@@ -4375,7 +4698,7 @@
     html += '<a role="listitem" class="ep ep--more" href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener" data-cursor="Follow" style="--i:' + order.length + '">' +
       '<img src="assets/thumbs/scene-realm-gate.webp" alt="" loading="lazy" decoding="async">' +
       '<span class="ep__play">↗</span>' +
-      '<span class="ep__meta"><span class="ep__myth">Norse · Egyptian · Japanese</span><span class="ep__title">New realms being forged — on TikTok</span></span></a>';
+      '<span class="ep__meta"><span class="ep__myth">More realms · coming</span><span class="ep__title">New myths on the way — on TikTok</span></span></a>';
     if (reelTrack._html === html) return;
     stopReelPreview();
     reelTrack.innerHTML = html;
@@ -5147,6 +5470,12 @@
   // QA hook (read-only helpers for automated checks)
   window.__trials = {
     webLinks: function () { return WEB_LINKS.map(function (L) { return { a: L.a, b: L.b, draw: L.draw, x: L.gx, y: L.gy, m: L.pts[14], dx: L.dx, dy: L.dy, lab: L.lab }; }); }, webSparks: function () { return webSparks.length; }, fin: function () { return fin.state; }, finT: function () { return fin.t; },
+    webState: function () {
+      var vis = WEB_LINKS.filter(function (L) { return L.vis; }).map(function (L) { return { a: L.a, b: L.b, text: L.lel.textContent, lead: !!(L.tgt && L.tgt.lead) }; });
+      var plan = webSelPrev ? webPlans[webSelPrev] : null;
+      return { sel: webSelNow(), hover: webHoverId, focus: webFocusId, pin: webPinId, visible: vis, planOk: plan ? plan.ok : null, expected: webSelPrev ? WEB_LINKS.filter(function (L) { return L.a === webSelPrev || L.b === webSelPrev; }).map(function (L) { return { a: L.a, b: L.b, label: L.label, short: L.short || null }; }) : [], plan: plan && plan.items ? plan.items.map(function (it) { return { t: it.v.txt, cx: Math.round(it.cx), cy: Math.round(it.cy), w: it.w, h: it.h, u: it.u, lead: it.lead }; }) : null, rect: [webRect.left, webRect.top, webRect.width, webRect.height], layoutVer: webLayoutVer, commits: webLayoutCommits, why: webLayoutWhy, nd: WEB_NODES[0].r * 2, canvas: { w: webCanvas.width, h: webCanvas.height, cw: CW, ch: CH } };
+    },
+    relayout: function () { webLayoutSig = ''; var t0 = performance.now(); resizeWeb(); return +(performance.now() - t0).toFixed(1); },
     opening: function () { return openThreads.map(function (o) { return { draw: +o.draw.toFixed(3), alpha: +o.alpha.toFixed(3) }; }); },
     webCamera: function () { return { rx: webCam.rx, ry: webCam.ry, rz: webCam.rz }; },
     mem: function () { return { bitmaps: Object.keys(decLive).length, pending: Object.keys(decPending).length }; },

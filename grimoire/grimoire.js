@@ -192,8 +192,8 @@
   /* ------------------------------------------------------------------ realm switcher (top nav, next to Gates) */
   var SW_REALMS = [
     { id: 'greek', name: 'Greek', sub: 'Olympus & the Underworld' },
-    { id: 'norse', name: 'Norse', sub: 'Being forged' },
-    { id: 'egyptian', name: 'Egyptian', sub: 'Being forged' },
+    { id: 'norse', name: 'Norse', sub: 'Asgard & Helheim' },
+    { id: 'egyptian', name: 'Egyptian', sub: 'Giza & the Duat' },
     { id: 'japanese', name: 'Japanese', sub: 'Takamagahara & Yomi' }
   ];
   function realmOpen(id) { var R = window.ISM_REALMS; return !!(R && R[id] && R[id].open); }
@@ -234,7 +234,7 @@
       else if (window.ISM_GO_REALM) window.ISM_GO_REALM(id);
       else if (window.ISM_REALM_URL) window.location.href = window.ISM_REALM_URL(id);
     } else {
-      // Norse and Egyptian are still being forged: same modal the gate shows
+      // Egyptian is still being forged: same modal the gate shows
       if (state.open) close();
       if (T0 && T0.openForge && T0.realmIndex) { var i = T0.realmIndex(id); if (i >= 0) T0.openForge(i); }
       else toast('The ' + id.charAt(0).toUpperCase() + id.slice(1) + ' realm is still being forged');
@@ -763,6 +763,8 @@
   }
   function renderTabs() {
     $$('.ism-tab', tabsEl).forEach(function (t) { t.classList.toggle('is-on', t.getAttribute('data-tab') === REALM_ID); });
+    var on = $('.ism-tab.is-on', tabsEl);   // phones: keep the active realm tab clear of the close button
+    if (on && tabsEl.scrollWidth > tabsEl.clientWidth) { var lim = tabsEl.clientWidth - 64; if (on.offsetLeft + on.offsetWidth > tabsEl.scrollLeft + lim) tabsEl.scrollLeft = on.offsetLeft + on.offsetWidth - lim; }
   }
   function viewFor(view, id) { return view === 'hub' ? hubView() : view === 'index' ? indexView() : entryView(BY[id]); }
   function perSpread() { return mqMobile.matches ? 1 : 2; }
@@ -1065,6 +1067,8 @@
     if (p === 'index') return { view: 'index' };
     if (p === 'threads') return { view: 'threads' };
     if (BY[p]) return { view: 'entry', id: p };
+    var al = DATA.aliases && DATA.aliases[p];   // trial scene keys (e.g. egypt-duat-weighing) -> canonical entry ids
+    if (al && BY[al]) return { view: 'entry', id: al };
     return { view: 'hub' };
   }
   function writeHash() {
@@ -1364,9 +1368,9 @@
     prometheus: [10, 11], cronus: [30, 11], zeus: [50, 11], hera: [70, 11], ares: [90, 11],
     demeter: [9, 34], poseidon: [31, 34], athena: [51, 33], apollo: [71, 34], aphrodite: [91, 34],
     persephone: [10, 57], medusa: [30, 57], perseus: [50, 56], artemis: [70, 57], hephaestus: [90, 57],
-    hades: [12, 80], cerberus: [32, 80], charon: [52, 80], hermes: [72, 80], dionysus: [90, 80]
+    hades: [9, 80], hecate: [25, 80], cerberus: [41, 80], charon: [57, 80], hermes: [73, 80], dionysus: [89, 80]
   };
-  var PHONE_ORDER_GREEK = ['prometheus', 'cronus', 'zeus', 'hera', 'poseidon', 'athena', 'apollo', 'artemis', 'ares', 'aphrodite', 'hephaestus', 'demeter', 'persephone', 'hades', 'cerberus', 'charon', 'hermes', 'dionysus', 'medusa', 'perseus'];
+  var PHONE_ORDER_GREEK = ['prometheus', 'cronus', 'zeus', 'hera', 'poseidon', 'athena', 'apollo', 'artemis', 'ares', 'aphrodite', 'hephaestus', 'demeter', 'persephone', 'hades', 'hecate', 'cerberus', 'charon', 'hermes', 'dionysus', 'medusa', 'perseus'];
   var DESK = CFG.threadLayout ? CFG.threadLayout.desk : DESK_GREEK;
   var PHONE_ORDER = CFG.threadLayout ? CFG.threadLayout.phone : PHONE_ORDER_GREEK;
   var TFILTERS = [['all', 'All'], ['family', 'Family'], ['rivals', 'Rivals']];
@@ -1468,7 +1472,8 @@
     T.ctx.setTransform(T.dpr, 0, 0, T.dpr, 0, 0);
     var phone = mqPhone.matches, pos = {};
     if (phone) {
-      PHONE_ORDER.forEach(function (id, i) { pos[id] = [13 + (i % 4) * 24.7, 8 + Math.floor(i / 4) * 19.2]; });
+      var rowStep = Math.ceil(PHONE_ORDER.length / 4) > 5 ? 15.4 : 19.2;   // 21 figures need six rows
+      PHONE_ORDER.forEach(function (id, i) { pos[id] = [13 + (i % 4) * 24.7, 6 + Math.floor(i / 4) * rowStep]; });
     } else pos = DESK;
     NET.forEach(function (e) {
       var p = pos[e.id] || [50, 50], n = T.nodes[e.id];

@@ -10,15 +10,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <!-- realm selection: realms-data.js holds every realm's config, realm-boot.js picks one (?realm= / ism-realm) before anything renders -->
-  <script src="realms-data.js?v=hecate0101"></script>
-  <script src="focal-points.js?v=hecate0101"></script>
-  <script src="focal.js?v=hecate0101"></script>
-  <script src="realm-boot.js?v=hecate0101"></script>
-  <link rel="stylesheet" href="styles.css?v=hecate0101">
-  <link rel="stylesheet" href="grimoire/grimoire.css?v=hecate0101">
-  <link rel="stylesheet" href="v2.css?v=hecate0101">
-  <link rel="stylesheet" href="realm-japanese.css?v=hecate0101">
-  <link rel="stylesheet" href="openings.css?v=hecate0101">
+  <script src="realms-data.js?v=egypt0102"></script>
+  <script src="focal-points.js?v=egypt0102"></script>
+  <script src="focal.js?v=egypt0102"></script>
+  <script src="realm-boot.js?v=egypt0102"></script>
+  <link rel="stylesheet" href="styles.css?v=egypt0102">
+  <link rel="stylesheet" href="grimoire/grimoire.css?v=egypt0102">
+  <link rel="stylesheet" href="v2.css?v=egypt0102">
+  <link rel="stylesheet" href="realm-japanese.css?v=egypt0102">
+  <link rel="stylesheet" href="realm-norse.css?v=egypt0102">
+  <link rel="stylesheet" href="realm-egyptian.css?v=egypt0102">
+  <link rel="stylesheet" href="openings.css?v=egypt0102">
+  <link rel="stylesheet" href="mobile-ui.css?v=egypt0102">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -62,11 +65,11 @@
         </button>
         <button class="portal" type="button" data-realm="norse" style="--realm:#5fe0a8">
           <span class="portal__glow" aria-hidden="true"></span>
-          <span class="portal__label"><small>Realm II</small><b>Norse</b><em>Being forged</em></span>
+          <span class="portal__label"><small>Realm II</small><b>Norse</b><em>Asgard &amp; Helheim</em></span>
         </button>
         <button class="portal" type="button" data-realm="egyptian" style="--realm:#f2a94a">
           <span class="portal__glow" aria-hidden="true"></span>
-          <span class="portal__label"><small>Realm III</small><b>Egyptian</b><em>Being forged</em></span>
+          <span class="portal__label"><small>Realm III</small><b>Egyptian</b><em>Giza &amp; the Duat</em></span>
         </button>
         <button class="portal" type="button" data-realm="japanese" style="--realm:#ff5a4a">
           <span class="portal__glow" aria-hidden="true"></span>
@@ -140,7 +143,7 @@
 
     <!-- ===== CH 3 — POSEIDON ===== -->
     <section class="ch ch-3" data-ch="3" data-key="poseidon" aria-label="Trial III — Poseidon and the drowned sea">
-      <div class="copy copy--right">
+      <div class="copy copy--left">
         <p class="kicker"><span>Trial III</span> The Drowned Sea</p>
         <h2 class="title">Command the<br><em>Tide</em></h2>
         <p class="caption" data-words>The earth-shaker lifts his trident and the sea climbs over the old temples. Drag his trident — raise the storm, or still the deep.</p>
@@ -333,14 +336,20 @@
       <div class="finale__head">
         <p class="kicker"><span>Finale</span> The Greek Thread Web</p>
         <h2 class="title title--finale">The Threads <br>of <em>Olympus</em></h2>
-        <p class="caption caption--small" data-words>Brothers, a daughter, a curse, a hunger and the hound of the dead — eight figures, one web. Touch a figure to return to their trial.</p>
+        <p class="caption caption--small" data-words>Brothers, a daughter, a curse, a hunger and the hound of the dead — eight figures, one web. Choose a figure to trace their ties, then return to their trial.</p>
         <ul class="legend" aria-label="Thread legend">
           <li class="legend__gold"><i></i>Family bond</li>
           <li class="legend__crimson"><i></i>Rivalry &amp; curse</li>
         </ul>
       </div>
       <div class="web" id="web">
-        <div class="web__nodes" id="webNodes" role="group" aria-label="Figures of the Greek journey — choose one to return to their chapter"></div>
+        <div class="web__nodes" id="webNodes" role="group" aria-label="Figures of the Greek journey — choose one to trace their ties, then return to their chapter"></div>
+        <div class="web__labels" id="webLabels" aria-hidden="true"></div>
+        <p class="sr-only" id="webSr" aria-live="polite"></p>
+        <div class="web__dock" id="webDock">
+          <p class="web__hint" id="webHint" aria-hidden="true"></p>
+          <button class="web__act" id="webAct" type="button"></button>
+        </div>
       </div>
 
       <div class="reel" id="reel">
@@ -429,7 +438,7 @@
       <p class="forge__realm" id="forgeRealm">The Norse Realm</p>
       <h2 class="forge__title" id="forgeTitle">Work in progress</h2>
       <p class="forge__line" id="forgeLine">This realm is still being forged.</p>
-      <p class="forge__sub">The Greek and Japanese gates stand open. Follow <a href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">@ironsagamyths</a> to know when this one is lit.</p>
+      <p class="forge__sub">The Greek, Norse, Egyptian and Japanese gates stand open. Follow <a href="https://www.tiktok.com/@ironsagamyths" target="_blank" rel="noopener">@ironsagamyths</a> to know when this one is lit.</p>
       <button class="btn btn--ghost forge__close" id="forgeClose" type="button" data-forge-close>Return to the gate</button>
     </div>
   </div>
@@ -482,15 +491,20 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="assets-manifest.js?v=hecate0101"></script>
-  <script src="preload.js?v=hecate0101"></script>
-  <script src="realm-dom.js?v=hecate0101"></script>
-  <script src="openings.js?v=hecate0101"></script>
-  <script src="app.js?v=hecate0101"></script>
-  <script src="japanese-trials.js?v=hecate0101"></script>
-  <script src="v2.js?v=hecate0101"></script>
-  <script src="grimoire/data/greek.js?v=hecate0101"></script>
-  <script src="grimoire/data/japanese.js?v=hecate0101"></script>
-  <script src="grimoire/grimoire.js?v=hecate0101"></script>
+  <script src="assets-manifest.js?v=egypt0102"></script>
+  <script src="preload.js?v=egypt0102"></script>
+  <script src="realm-dom.js?v=egypt0102"></script>
+  <script src="openings.js?v=egypt0102"></script>
+  <script src="app.js?v=egypt0102"></script>
+  <script src="japanese-trials.js?v=egypt0102"></script>
+  <script src="norse-trials.js?v=egypt0102"></script>
+  <script src="egyptian-trials.js?v=egypt0102"></script>
+  <script src="v2.js?v=egypt0102"></script>
+  <script src="grimoire/data/greek.js?v=egypt0102"></script>
+  <script src="grimoire/data/japanese.js?v=egypt0102"></script>
+  <script src="grimoire/data/norse.js?v=egypt0102"></script>
+  <script src="grimoire/data/egyptian.js?v=egypt0102"></script>
+  <script src="grimoire/grimoire.js?v=egypt0102"></script>
+  <script src="mobile-ui.js?v=egypt0102"></script>
 </body>
 </html>

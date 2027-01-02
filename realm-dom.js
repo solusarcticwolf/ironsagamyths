@@ -30,24 +30,25 @@
   $$('.tracker .tracker__item', stage).forEach(function (t) { dormant.appendChild(t); });
   $$('.rail .rail__dot', stage).forEach(function (d) { dormant.appendChild(d); });
 
+  var CLS = R.cls || 'jp';   // class-name family: jp (Japanese), no (Norse)
   var ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-  var SHORT = { 'jp-torii': 'Torii', 'jp-izanagi': 'Creation', 'jp-amaterasu': 'Amaterasu', 'jp-susanoo': 'Susanoo', 'jp-raijin': 'Raijin', 'jp-tsukuyomi': 'Tsukuyomi', 'jp-kitsune': 'Kitsune', 'jp-yomi': 'Yomi' };
+  var SHORT = R.short || { 'jp-torii': 'Torii', 'jp-izanagi': 'Creation', 'jp-amaterasu': 'Amaterasu', 'jp-susanoo': 'Susanoo', 'jp-raijin': 'Raijin', 'jp-tsukuyomi': 'Tsukuyomi', 'jp-kitsune': 'Kitsune', 'jp-yomi': 'Yomi' };
 
   /* ---- chapter sections ---- */
   var finale = $('.ch.finale', stage);
   var html = '';
   R.scenes.forEach(function (s, i) {
     var n = i + 1, ep = R.episodes[s.ep];
-    html += '<section class="ch ch-' + n + ' ch--jp" data-ch="' + n + '" data-key="' + s.key + '" aria-label="Trial ' + s.no + ' — ' + esc(s.kicker) + '">' +
+    html += '<section class="ch ch-' + n + ' ch--' + CLS + '" data-ch="' + n + '" data-key="' + s.key + '" aria-label="Trial ' + s.no + ' — ' + esc(s.kicker) + '">' +
       '<div class="copy copy--' + s.side + '">' +
       '<p class="kicker"><span>Trial ' + s.no + '</span> ' + esc(s.kicker) + '</p>' +
-      '<h2 class="title title--jp">' + s.title + '</h2>' +
+      '<h2 class="title title--' + CLS + '">' + s.title + '</h2>' +
       '<p class="caption" data-words>' + s.caption + '</p>' +
       '<button class="preview" type="button" data-ep="' + s.ep + '" data-cursor="Play">' +
       '<span class="preview__thumb" data-thumb="' + ep.poster + '"></span>' +
       '<span class="preview__txt"><small>' + esc(s.previewLabel) + '</small>' + esc(s.previewTitle) + ' ▸</span></button>' +
       '</div>' +
-      '<div class="trial trial--jp trial--' + s.trialClass + ' trial--jp-' + (s.side === 'left' ? 'right' : 'left') + '" id="' + s.trialId + '" data-jp="' + s.key + '">' +
+      '<div class="trial trial--' + CLS + ' trial--' + s.trialClass + ' trial--' + CLS + '-' + (s.trialSide || (s.side === 'left' ? 'right' : 'left')) + '" id="' + s.trialId + '" data-jp="' + s.key + '">' +
       '<p class="trial__label"><b>Trial ' + s.no + '</b> · ' + esc(s.trialLabel) + '</p>' + s.trial + '</div>' +
       '</section>';
   });
@@ -63,7 +64,7 @@
       var ro = (R.readouts && R.readouts[s.key]) || s.kicker;
       rh += '<button type="button" class="rail__dot" data-jump="' + s.key + '" data-ro="' + esc(ro) + '" aria-label="Trial ' + s.no + ' — ' + esc(s.kicker) + '"><i></i><span>' + s.no + ' · ' + esc(SHORT[s.key] || s.kicker) + '</span></button>';
     });
-    rh += '<button type="button" class="rail__dot" data-jump="web" data-ro="' + esc((R.v2.readout && R.v2.readout.web) || 'The Thread') + '" aria-label="Finale — the red thread and episodes"><i></i><span>Thread</span></button>';
+    rh += '<button type="button" class="rail__dot" data-jump="web" data-ro="' + esc((R.v2.readout && R.v2.readout.web) || 'The Thread') + '" aria-label="' + esc((R.text && R.text.railWeb) || 'Finale — the red thread and episodes') + '"><i></i><span>Thread</span></button>';
     rail.innerHTML = rh;
   }
 
@@ -104,8 +105,8 @@
   }
 
   var h1 = $('#stage > .sr-only');
-  if (h1) h1.textContent = 'Iron Saga Myths — choose a realm, then follow the kami from Takamagahara down to Yomi';
-  var ns = $('.noscript a'); if (ns) ns.previousSibling && (ns.parentNode.firstChild.nodeValue = 'The Japanese realm needs JavaScript to play. Watch the saga on ');
+  if (h1) h1.textContent = (R.text && R.text.h1) || 'Iron Saga Myths — choose a realm, then follow the kami from Takamagahara down to Yomi';
+  var ns = $('.noscript a'); if (ns) ns.previousSibling && (ns.parentNode.firstChild.nodeValue = (R.text && R.text.noscript) || 'The Japanese realm needs JavaScript to play. Watch the saga on ');
   var md = document.querySelector('meta[name="description"]');
-  if (md) md.setAttribute('content', 'Iron Saga Myths — short, dark mythology films. Walk the Japanese realm from Takamagahara down to Yomi and follow the red thread that binds the kami.');
+  if (md) md.setAttribute('content', (R.text && R.text.description) || 'Iron Saga Myths — short, dark mythology films. Walk the Japanese realm from Takamagahara down to Yomi and follow the red thread that binds the kami.');
 })();
